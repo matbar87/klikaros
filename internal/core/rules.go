@@ -33,7 +33,8 @@ type rule struct {
 	since    time.Time // od kiedy met się nie zmienia
 	fired    []time.Time
 	err      string
-	blinking bool // to ta reguła zaczęła migać klawiszem
+	key      string // które to zdarzenie, gdy moduł je numeruje
+	blinking bool   // to ta reguła zaczęła migać klawiszem
 }
 
 // RuleInfo to ostatnie uruchomienie reguły, dla konfiguratora.
@@ -87,6 +88,11 @@ func (e *Engine) watch(module string) {
 		if !r.known || now.Sub(e.born[of]) < settle {
 			r.armed = !met
 		}
+		if met {
+			if k := r.key; r.mark(x) && r.known && r.met && now.Sub(e.born[of]) >= settle && k != r.key {
+				r.armed, r.since = true, now
+			}
+		}
 		r.known, r.met = true, met
 		if !met {
 			if r.blinking && r.past(x, now) { // miga dalej, jeśli zaczęła to inna reguła albo użytkownik
@@ -132,6 +138,17 @@ func (r *rule) test(x Entity, there bool) (met, known bool) {
 		}
 	}
 	return false, false
+}
+
+// mark zapamiętuje numer trwającego zdarzenia.
+func (r *rule) mark(x Entity) bool {
+	for _, w := range x.When {
+		if "@"+w.ID == r.When.Is {
+			r.key = w.Key
+			return true
+		}
+	}
+	return false
 }
 
 // past mówi, że warunek naprawdę przestał być spełniony, a odczyt nie waha się wokół progu.
@@ -328,6 +345,9 @@ func (e *Engine) blink(l []render.Look, now time.Time, at map[int]string) {
 		}
 		if now.Second()%2 == 0 {
 			l[i].Bg, l[i].Fg, l[i].Tint = "#FFB020", "#1A1300", ""
+			if l[i].Full { // obrazek zasłoniłby bursztynowe tło
+				l[i].Icon, l[i].Full, l[i].Mark = cmp.Or(e.entities[id].Icon, "bell"), false, false
+			}
 		}
 	}
 }

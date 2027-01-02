@@ -27,13 +27,18 @@ let shown = '';
 function tick() {
   const t = today(), rows = [], all = list.map(x => Object.assign({ left: 0 }, x, next(x, t))).map(x => Object.assign(x, { left: x.at - t.n })).sort((a, b) => (a.left < 0) - (b.left < 0) || a.left - b.left);
   const what = x => x.years ? x.birth ? tr`${x.years}. urodziny` : tr`${x.years}. rocznica` : '';
+  const woken = t.hour >= (+settings.hour || 9); // reguły nie ruszają o północy
   const look = x => {
     const n = Math.abs(x.left), date = (d => dayMonth(d.getUTCDate(), d.getUTCMonth() + 1) + (x.left > 300 || x.left < 0 ? ' ' + d.getUTCFullYear() : ''))(new Date(x.at * DAY));
     return { icon: x.icon, label: x.name, wrap: true, kind: 'value', state: x.left === 0 || x.left === 1 ? 'on' : 'info', color: x.left < 0 ? '#A3211B' : '', big: x.left === 0 ? tr('Dziś') : x.left === 1 ? tr('Jutro') : x.left < 0 ? tr('po terminie') : `${n} ${days(n)}`,
       status: [x.left < 0 ? tr`${n} ${days(n)} po terminie` : x.left === 0 ? tr('Dziś') : x.left === 1 ? tr('Jutro') : tr`Za ${n} ${days(n)}`, date, what(x)].filter(Boolean).join(', '),
-      when: [{ id: 'day', label: tr('Nadejdzie ten dzień'), on: x.left === 0 }, { id: 'week', label: tr('Został tydzień'), on: x.left >= 0 && x.left <= 7 }] };
+      when: [{ id: 'day', label: tr('Nadejdzie ten dzień'), on: x.left === 0 && woken }, { id: 'week', label: tr('Został tydzień'), on: x.left >= 0 && x.left <= 7 && woken }] };
   };
-  if (all.length > 1) rows.push(Object.assign({ id: 'next', skip: true, name: tr('Najbliższa data') }, look(all[0])));
+  const nearest = () => { // każda data osobno, także gdy poprzednia jeszcze trwa
+    const near = all.filter(x => x.left >= 0 && x.left <= 7), due = near.filter(x => x.left === 0);
+    return look(all[0]).when.map(w => Object.assign(w, w.id === 'day' ? { on: woken && due.length > 0, key: String(t.n) } : { on: woken && near.length > 0, key: near.length ? String(near[near.length - 1].at) : '' }));
+  };
+  if (all.length > 1) rows.push(Object.assign({ id: 'next', skip: true, name: tr('Najbliższa data') }, look(all[0]), { when: nearest() }));
   for (const x of all) rows.push(Object.assign({ id: 'd.' + x.id, of: all.length > 1 ? 'next' : undefined, name: x.name, part: x.name, detail: tr('odliczanie') }, look(x)));
   const s = JSON.stringify(rows);
   if (s !== shown) { shown = s; entities.set(rows); }

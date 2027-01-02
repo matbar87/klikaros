@@ -690,4 +690,6 @@ export default {
  "Wczytuję": "Loading",
  "Zmiana reguły": "Change a rule",
  "Nowa reguła": "New rule",
+ "album": "album",
+ " (album)": " (album)",
 };

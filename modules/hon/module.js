@@ -232,7 +232,7 @@ function publish() {
   for (const a of list || []) {
     const base = { kind: 'value', link: tr('Przez internet'), detail: KINDS[a.type].name.toLowerCase(), icon: 'washer', actions: act }, mode = ((seen[a.id] || {}).info || {}).mode;
     const event = (id, label) => ({ id, label, on: mode === id });
-    out.push(Object.assign({}, base, { id: a.id, name: a.name, when: [{ id: 'done', label: tr('Skończy program'), on: !!(seen[a.id] || {}).done }, event('run', tr('Zacznie program')), event('pause', tr('Stanie na pauzie')), event('error', tr('Zgłosi błąd'))] }, look(a)));
+    out.push(Object.assign({}, base, { id: a.id, name: a.name, when: [{ id: 'done', label: tr('Skończy program'), on: !!(seen[a.id] || {}).done }, { id: 'run', label: tr('Zacznie program'), on: !!(seen[a.id] || {}).on }, event('pause', tr('Stanie na pauzie')), event('error', tr('Zgłosi błąd'))] }, look(a)));
     details(a, out);
   }
   entities.set(out);

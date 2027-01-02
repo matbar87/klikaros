@@ -107,7 +107,7 @@ func (x *Entity) grouped() bool {
 
 // own to polecenie, które dostaje nowy klawisz. Sam odczyt nie dostaje ekranu sterowania, bo otwiera go przytrzymanie.
 func (x *Entity) own() *config.Action {
-	if len(x.Actions) == 0 || x.Kind == "value" && x.Actions[0].ID == controlDo {
+	if len(x.Actions) == 0 || x.Kind == "value" && x.Actions[0].ID == controlDo || x.Kind == "checklist" && x.Actions[0].ID != controlDo { // lista bez klawiszy z pozycjami nie może przy naciśnięciu usuwać odhaczonych
 		return nil
 	}
 	return &config.Action{Entity: x.ID, Do: x.Actions[0].ID}

@@ -645,7 +645,8 @@ function publish() {
     const bat = v.battery !== undefined ? tr`bateria ${v.battery}%` : '';
     if (isVac(d)) {
       const [, text, on] = vacState(d), bad = v.fault >= 500 && v.fault < 600 && on !== 'on' ? FAULTS[v.fault] || tr('błąd ') + v.fault : '', fan = (FANS.find(x => x[0].test(word(d, 'fan'))) || [])[1];
-      add(id, { kind: 'vacuum', detail: tr('odkurzacz'), icon: 'vacuum', state: on, when: [{ id: 'done', label: tr('Skończy sprzątać'), on: on === 'off' }, { id: 'start', label: tr('Zacznie sprzątać'), on: on === 'on' }, { id: 'error', label: tr('Zgłosi błąd'), on: !!bad || text === tr('Błąd') }], status: [bad ? tr('Uwaga: ') + bad : text, bat, on === 'on' && fan ? tr('moc ') + fan : ''].filter(Boolean).join(', '),
+      if (up) { if (on === 'on') { s.sweeps = true; s.swept = false; } else if (on === 'off' && s.sweeps) { s.sweeps = false; s.swept = true; } } // pauza i powrót do stacji to jeszcze to samo sprzątanie
+      add(id, { kind: 'vacuum', detail: tr('odkurzacz'), icon: 'vacuum', state: on, when: [{ id: 'done', label: tr('Skończy sprzątać'), on: !!s.swept }, { id: 'start', label: tr('Zacznie sprzątać'), on: !!s.sweeps }, { id: 'error', label: tr('Zgłosi błąd'), on: !!bad || text === tr('Błąd') }], status: [bad ? tr('Uwaga: ') + bad : text, bat, on === 'on' && fan ? tr('moc ') + fan : ''].filter(Boolean).join(', '),
         actions: [{ id: 'toggle', label: tr('Sprzątaj lub wstrzymaj') }, { id: 'start', label: tr('Sprzątaj') }, { id: 'pause', label: tr('Wstrzymaj') }, { id: 'dock', label: tr('Wróć do stacji') }].concat(m.act.find ? [{ id: 'find', label: tr('Odezwij się') }] : [], m.prop.fan ? [{ id: 'fan', label: tr('Następna moc ssania') }] : []) });
       rest();
       continue;

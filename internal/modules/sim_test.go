@@ -419,6 +419,18 @@ world.http = o => o.url.includes('geocoding') ? { status: 200, body: JSON.string
 		t.Errorf("%+v", x)
 	}
 	s.alerted("2. stopień Marznące opady od wt. 2:00")
+	news := func() string { return s.ent("now").When[0].Key }
+	was := news()
+	s.js("world.list.push({ id: 'd', nazwa_zdarzenia: 'Roztopy', stopien: '1', obowiazuje_od: '2027-01-04 10:00:00', obowiazuje_do: '2027-01-04 20:00:00', teryt: ['1206'] })")
+	s.run(11 * time.Minute)
+	if now := news(); now == was {
+		t.Error("drugie ostrzeżenie bez nowego zdarzenia")
+	} else {
+		was = now
+	}
+	if s.run(time.Hour); news() != was {
+		t.Error("te same ostrzeżenia jako nowe")
+	}
 	s.until("2027-01-05 08:00")
 	s.want("now", "on", "do 9:00", "Marznące opady, 2. stopień, do 9:00")
 	s.js("world.list = { status: false, message: 'Brak ostrzeżeń' }")
@@ -549,5 +561,38 @@ world.http = async o => {
 	s.ask("action", "list", "clear", "")
 	if c := s.ent("list").Checks; len(c) != 1 || c[0].Name != "Chleb" {
 		t.Errorf("po usunięciu klucza: %+v", c)
+	}
+}
+
+// Wywozy dzień po dniu to osobne zdarzenia, zgłaszane wieczorem i rano.
+func TestWasteEvents(t *testing.T) {
+	s := newSim(t, "waste", "2027-01-03 12:00", obj{"plan": "Papier | poniedziałek\nSzkło | wtorek", "hour": "19"}).start()
+	key := func() string {
+		for _, w := range s.ent("next").When {
+			if w.ID == "eve" {
+				return w.Key
+			}
+		}
+		return ""
+	}
+	if s.event("next", "eve") || s.event("next", "day") {
+		t.Error("za wcześnie")
+	}
+	s.until("2027-01-03 19:01")
+	first := key()
+	if !s.event("next", "eve") || !s.event("k.Papier", "eve") || s.event("k.Szkło", "eve") {
+		t.Error("wieczór przed papierem")
+	}
+	s.until("2027-01-04 06:30")
+	if s.event("next", "day") || s.event("next", "eve") {
+		t.Error("noc")
+	}
+	s.until("2027-01-04 19:01")
+	if !s.event("next", "day") || !s.event("next", "eve") || !s.event("k.Szkło", "eve") || key() == first {
+		t.Error("wieczór przed szkłem")
+	}
+	s.until("2027-01-05 08:00")
+	if !s.event("next", "day") || s.event("next", "eve") {
+		t.Error("ranek ze szkłem")
 	}
 }

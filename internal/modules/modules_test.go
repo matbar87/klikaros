@@ -1037,6 +1037,9 @@ func TestXiaomi(t *testing.T) {
 	r.do(vac, "fan", "")
 	r.do(vac, "toggle", "")
 	r.until("pauza", func() bool { return strings.HasPrefix(r.ent(vac).Status, "Pauza") })
+	if w := r.ent(vac).When; w[0].On || !w[1].On {
+		t.Errorf("pauza to nie koniec sprzątania: %+v", w)
+	}
 	if !called(t, `miio set_properties [{"did": "111", "siid": 2, "piid": 19, "value": 2}]`) {
 		t.Error("moc ssania nie poszła siecią domową")
 	}

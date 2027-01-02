@@ -256,6 +256,13 @@ func TestChecklist(t *testing.T) {
 		expect(t, m, "a toggle")
 		e.press(panel.Key, 3, 0)
 	}
+	e.say(Entity{ID: "all", Name: "Zakupy", Kind: "checklist", State: "info", Actions: []Choice{{ID: "clear"}}})
+	e.mu.Lock()
+	x = e.entities["m:all"]
+	e.mu.Unlock()
+	if a := x.own(); a != nil {
+		t.Errorf("pusta lista ma przy naciśnięciu %+v", a)
+	}
 }
 
 // Dwie reguły pilnują tej samej pralki: niespełniona nie gasi migania, które zaczęła druga.
@@ -306,5 +313,46 @@ func TestKeyArt(t *testing.T) {
 	k.Looks = map[string]config.Override{"info": {Icon: "note"}}
 	if l := e.Resolve(k, ""); l.Icon != "note" || l.Full {
 		t.Errorf("własna ikona: %+v", l)
+	}
+}
+
+// Następne zdarzenie, zanim poprzednie minie, np. wywóz dzień po dniu.
+func TestRuleKey(t *testing.T) {
+	e, m, _ := setup(t, true)
+	day := func(on bool, key string) Entity {
+		return Entity{ID: "wywoz", Name: "Wywóz", State: "info", When: []When{{ID: "day", On: on, Key: key}}}
+	}
+	e.say(day(true, "1"))
+	ruled(t, e, config.Rule{ID: "a", When: config.When{Entity: "m:wywoz", Is: "@day"}, Steps: step("wystaw")})
+	quiet(t, m)
+	e.say(day(true, "2"))
+	expect(t, m, "lampa wystaw")
+	e.say(day(true, "2"))
+	e.say(day(false, "3"))
+	quiet(t, m)
+	e.say(day(true, "3"))
+	expect(t, m, "lampa wystaw")
+}
+
+// Miganie widać także na klawiszu z okładką, a grająca playlista ma bursztynowy pasek.
+func TestArtStates(t *testing.T) {
+	e, _, _ := setup(t, true)
+	e.Picture = func(_, url string) string { return "a:" + url }
+	pl := Entity{ID: "pl", Name: "Lista", Kind: "button", Icon: "playlist", State: "on", Art: "x"}
+	e.say(pl)
+	if l := e.Resolve(&config.Key{Entity: "m:pl"}, ""); !l.Full || !l.Mark {
+		t.Errorf("gra: %+v", l)
+	}
+	pl.State = "info"
+	e.say(pl)
+	l := []render.Look{e.Resolve(&config.Key{Entity: "m:pl"}, "")}
+	if !l[0].Full || l[0].Mark {
+		t.Errorf("nie gra: %+v", l)
+	}
+	e.mu.Lock()
+	e.blink(l, time.Unix(2, 0), map[int]string{0: "m:pl"})
+	e.mu.Unlock()
+	if l[0].Full || l[0].Icon != "playlist" || l[0].Bg != "#FFB020" {
+		t.Errorf("miga: %+v", l)
 	}
 }

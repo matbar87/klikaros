@@ -31,12 +31,19 @@ const at = s => { const m = /^(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)/.exec(s || 
 const DAYS = [tr('nd.'), tr('pn.'), tr('wt.'), tr('śr.'), tr('czw.'), tr('pt.'), tr('sob.')];
 const when = ms => { const p = time.parts(ms, 'Europe/Warsaw'), n = time.parts(Date.now(), 'Europe/Warsaw'), h = `${p.hour}:${String(p.minute).padStart(2, '0')}`; return p.day === n.day && p.month === n.month ? h : `${DAYS[p.weekday]} ${h}`; };
 
-let list = [], error = '', read = 0, shown = '';
+let list = [], error = '', read = 0, shown = '', known = [];
+const news = [0, 0, 0, 0]; // ile ostrzeżeń co najmniej danego stopnia doszło; zmiana wystarcza regułom
+function count(live) {
+  const all = live.map(w => w.name + w.level);
+  for (const w of live) if (!known.includes(w.name + w.level)) for (let i = 1; i <= w.level; i++) news[i]++;
+  known = all;
+}
 function publish() {
   const now = Date.now(), live = list.filter(w => w.to > now).sort((a, b) => b.level - a.level || a.from - b.from), top = live[0], old = now - read > 3 * 3600000;
+  count(live);
   const say = w => `${w.name}, ` + tr`${w.level}. stopień` + (w.from > now ? tr(', od ') + when(w.from) : '') + tr(', do ') + when(w.to);
   const rows = [Object.assign({ id: 'now', name: tr('Ostrzeżenia pogodowe'), kind: 'value', detail: here ? title(here) : '', link: tr('Przez internet'),
-    when: [{ id: 'any', label: tr('Pojawi się ostrzeżenie'), on: !!top }, { id: 'two', label: tr('Pojawi się ostrzeżenie co najmniej 2. stopnia'), on: !!top && top.level > 1 }, { id: 'three', label: tr('Pojawi się ostrzeżenie 3. stopnia'), on: !!top && top.level > 2 }] },
+    when: [{ id: 'any', label: tr('Pojawi się ostrzeżenie'), on: !!top, key: String(news[1]) }, { id: 'two', label: tr('Pojawi się ostrzeżenie co najmniej 2. stopnia'), on: !!top && top.level > 1, key: String(news[2]) }, { id: 'three', label: tr('Pojawi się ostrzeżenie 3. stopnia'), on: !!top && top.level > 2, key: String(news[3]) }] },
   !here || !read || old ? { state: 'offline', icon: 'alert', status: error || tr('Czekam na odpowiedź') }
     : top ? { state: 'on', icon: top.icon, color: LEVELS[top.level], label: top.name, wrap: true, big: (top.from > now ? tr('od ') + when(top.from) : tr('do ') + when(top.to)), status: live.map(say).join('; ') }
       : { state: 'off', icon: 'shield', label: tr('Bez ostrzeżeń'), status: tr('Brak ostrzeżeń') })];

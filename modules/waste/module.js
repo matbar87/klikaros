@@ -70,20 +70,21 @@ async function load() {
 
 const word = (d, t) => d === t ? tr('dziś') : d === t + 1 ? tr('jutro') : d < t + 7 ? tr(WEEK[wday(d)]) : (x => `${SHORT[wday(d)]} ${dayMonth(x.getUTCDate(), x.getUTCMonth() + 1)}`)(new Date(d * DAY));
 const cap = s => s[0].toUpperCase() + s.slice(1);
-const soon = (at, t) => [{ id: 'eve', label: tr('Wywóz będzie jutro'), on: at === t + 1 }, { id: 'day', label: tr('Wywóz będzie dziś'), on: at === t }];
+// Reguły mają o tym powiedzieć wieczorem i rano, a nie o północy. key odróżnia wywozy dzień po dniu.
+const soon = (list, t, hour) => [{ id: 'eve', label: tr('Wieczór przed wywozem'), on: hour >= (+settings.hour || 19) && list.some(x => x.eve), key: String(t) }, { id: 'day', label: tr('Ranek w dniu wywozu'), on: hour >= 7 && list.some(x => x.at === t), key: String(t) }];
 let shown = '';
 function tick() {
-  const { today: t, hour } = now(), list = plan.concat(cal.items.filter(c => !plan.some(p => p.name === c.name))).map(p => ({ name: p.name, at: p.next(t) })).filter(p => p.at !== undefined).sort((a, b) => a.at - b.at);
+  const { today: t, hour } = now(), list = plan.concat(cal.items.filter(c => !plan.some(p => p.name === c.name))).map(p => ({ name: p.name, at: p.next(t), eve: p.next(t + 1) === t + 1 })).filter(p => p.at !== undefined).sort((a, b) => a.at - b.at);
   const rows = [], big = d => d - t < 2 ? '' : d - t < 100 ? d - t + tr(' dni') : '';
   if (list.length) {
     const at = list[0].at, same = list.filter(x => x.at === at).map(x => x.name);
-    rows.push({ id: 'next', skip: true, name: tr('Najbliższy wywóz'), label: same.join(', '), wrap: true, kind: 'value', icon: 'trash', state: at - t < 2 ? 'on' : 'info', when: soon(at, t), color: color(same[0]), big: big(at) || cap(word(at, t)), status: `${cap(word(at, t))}: ${same.join(', ')}` });
+    rows.push({ id: 'next', skip: true, name: tr('Najbliższy wywóz'), label: same.join(', '), wrap: true, kind: 'value', icon: 'trash', state: at - t < 2 ? 'on' : 'info', when: soon(list, t, hour), color: color(same[0]), big: big(at) || cap(word(at, t)), status: `${cap(word(at, t))}: ${same.join(', ')}` });
   }
-  for (const x of list) rows.push({ id: 'k.' + x.name, of: 'next', name: x.name, kind: 'value', icon: 'trash', detail: tr('wywóz'), state: x.at - t < 2 ? 'on' : 'info', when: soon(x.at, t), color: color(x.name), big: big(x.at) || cap(word(x.at, t)), status: cap(word(x.at, t)) });
+  for (const x of list) rows.push({ id: 'k.' + x.name, of: 'next', name: x.name, kind: 'value', icon: 'trash', detail: tr('wywóz'), state: x.at - t < 2 ? 'on' : 'info', when: soon([x], t, hour), color: color(x.name), big: big(x.at) || cap(word(x.at, t)), status: cap(word(x.at, t)) });
   const s = JSON.stringify(rows);
   if (s !== shown) { shown = s; entities.set(rows); }
   status(bad.length ? tr('Nie rozumiem terminów: ') + bad.join(', ') : cal.error || (list.length ? tr`Najbliższy wywóz: ${word(list[0].at, t)}` : tr('Wpisz terminy wywozu')), !bad.length && !cal.error && list.length > 0);
-  const due = list.filter(x => x.at === t + 1).map(x => x.name);
+  const due = list.filter(x => x.eve).map(x => x.name);
   if (settings.hour && hour >= +settings.hour && due.length && store.get('told') !== t) { store.set('told', t); alert({ icon: 'trash', big: tr('Jutro'), text: tr('Wystaw: ') + due.join(', ') }); }
 }
 

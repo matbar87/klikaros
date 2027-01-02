@@ -41,6 +41,7 @@ type When struct {
 	ID    string `json:"id"`
 	Label string `json:"label"` // np. „Skończy pranie”
 	On    bool   `json:"on,omitempty"`
+	Key   string `json:"key,omitempty"` // inna wartość przy On to następne takie zdarzenie, choć poprzednie jeszcze trwa
 }
 
 // Check to pozycja listy do odhaczania. Moduł dostaje polecenia check, add i clear.

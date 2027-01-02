@@ -38,6 +38,7 @@ type Look struct {
 	Bar   *Bar   `json:"bar,omitempty"`
 	Theme string `json:"theme,omitempty"`
 	Full  bool   `json:"full,omitempty"`  // własna ikona zajmuje cały klawisz
+	Mark  bool   `json:"mark,omitempty"`  // obrazek na cały klawisz dostaje bursztynowy pasek, np. playlista, która gra
 	Part  int    `json:"part,omitempty"`  // 1–4: ćwiartka obrazka rozłożonego na cztery klawisze
 	Text  string `json:"text,omitempty"`  // tekst w kilku wierszach zamiast ikony
 	Frame bool   `json:"frame,omitempty"` // ramka wokół klawisza wybranego podczas ustawiania
@@ -520,6 +521,13 @@ func drawKey(l Look, n int) *image.RGBA {
 	}
 	if own && icon && l.Full {
 		pic.draw(im, im.Bounds(), tint)
+		shade, pen := color.Color(color.NRGBA{0, 0, 0, 165}), color.Color(color.White)
+		if l.Mark {
+			shade, pen = color.RGBA{0xFF, 0xB0, 0x20, 255}, color.RGBA{0x1A, 0x13, 0, 255}
+		}
+		if l.Label == "" && l.Mark {
+			fill(im, image.Rect(0, n-n/8, n, n), shade)
+		}
 		if l.Label != "" { // napis na półprzezroczystym pasku
 			// Tytuł, który się nie mieści, dostaje drugi wiersz.
 			long := strings.Contains(strings.TrimSpace(l.Label), " ") && fit(l.Label, false, s*0.235, s*0.185, s*wide) <= s*0.185
@@ -527,11 +535,11 @@ func drawKey(l Look, n int) *image.RGBA {
 			if long {
 				strip = n * 46 / 100
 			}
-			draw.Draw(im, image.Rect(0, n-strip, n, n), image.NewUniform(color.NRGBA{0, 0, 0, 165}), image.Point{}, draw.Over)
+			draw.Draw(im, image.Rect(0, n-strip, n, n), image.NewUniform(shade), image.Point{}, draw.Over)
 			if long {
-				paragraph(im, l.Label, false, s*0.2, s*0.175, s/2, s*0.55, s*0.97, s*wide, color.White)
+				paragraph(im, l.Label, false, s*0.2, s*0.175, s/2, s*0.55, s*0.97, s*wide, pen)
 			} else {
-				text(im, l.Label, false, s*0.235, s*0.19, s/2, s*0.91, s*wide, color.White)
+				text(im, l.Label, false, s*0.235, s*0.19, s/2, s*0.91, s*wide, pen)
 			}
 		}
 		return im

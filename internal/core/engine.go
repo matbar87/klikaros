@@ -447,18 +447,18 @@ func (e *Engine) resolve(k *config.Key, state string) render.Look {
 	if l.State == "off" || l.State == "offline" {
 		l.Big = ""
 	}
-	art := x.Art
+	art, playing := x.Art, x.Art != "" && l.State == "on"
 	if x.Kind == "cover" && x.Card != nil {
 		art = x.Card.Art
 	}
 	if art != "" && l.State != "offline" && !step {
 		if n := e.picture(k.Entity, art); n != "" {
-			l.Icon, l.Big, l.Full = n, "", true
+			l.Icon, l.Big, l.Full, l.Mark = n, "", true, playing
 		}
 	}
 	if o, ok := k.Looks[l.State]; ok {
 		if o.Icon != "" {
-			l.Icon, l.Big, l.Full = o.Icon, "", o.Full
+			l.Icon, l.Big, l.Full, l.Mark = o.Icon, "", o.Full, false
 		}
 		if o.Big != "" {
 			l.Big = o.Big

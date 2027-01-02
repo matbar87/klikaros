@@ -605,7 +605,7 @@ function chooser(label, o) {
   return h('button.chosen', { type: 'button', 'aria-haspopup': 'dialog', 'aria-label': label + ': ' + name, onclick: () => choose({ title: label, ...o }) },
     x && x.icon !== undefined && h('img', { alt: '', width: 32, height: 32, src: lookURL({ icon: x.icon || 'puzzle', state: x.state === 'on' ? 'on' : 'off' }, 64) }), h('span.grow', null, name, (t => t && h('small', null, t))(x && (x.told || (x.up || x).group))));
 }
-const shownName = e => e.kind === 'page' ? tr('Strona ') + (e.detail || e.name) : e.name + (e.detail === tr('playlista') ? tr(' (playlista)') : '');
+const shownName = e => e.kind === 'page' ? tr('Strona ') + (e.detail || e.name) : e.name + (e.detail === tr('playlista') ? tr(' (playlista)') : e.detail === tr('album') ? tr(' (album)') : '');
 // Urządzenia pogrupowane według modułów, a w nich odczyty schowane za swoim urządzeniem.
 function entityItems(filter) {
   const ok = ents.filter(filter), has = new Set(ok.map(e => e.id)), groupOf = e => e.kind === 'page' ? tr('Strony') : e.kind === 'scene' ? tr('Sceny') : modName(e.id), last = [tr('Strony'), tr('Sceny'), 'Panel'];
@@ -623,7 +623,7 @@ function range(entity, id) {
 const fixed = l => l.id[0] !== '@' && l.unit !== 'time' && !l.step; // poziom, który ma sens ustawić jednym naciśnięciem
 // Wybór polecenia: urządzenie, a potem co ma zrobić.
 // Polecenie dla nowego klawisza. Ekran sterowania samego odczytu otwiera przytrzymanie, więc naciśnięcie zostaje wolne.
-const pressOf = e => { const a = (e.actions || [])[0]; return a && !(a.id === '@panel' && e.kind === 'value') ? { entity: e.id, do: a.id } : undefined; };
+const pressOf = e => { const a = (e.actions || [])[0]; return a && !(a.id === '@panel' && e.kind === 'value') && !(a.id !== '@panel' && e.kind === 'checklist') ? { entity: e.id, do: a.id } : undefined; };
 // Przytrzymanie bez własnego polecenia otwiera ekran sterowania albo ustawianie minutnika.
 const heldName = o => { const e = byId[o.entity], can = id => ((e || {}).actions || []).some(a => a.id === id); return can('@panel') ? tr('Domyślnie: ekran sterowania') : e && e.dial && can('step') && (o.press || {}).do !== 'step' ? tr('Domyślnie: ustaw inny czas') : tr('Nic'); };
 function actionEditor(label, value, set, prefer, none) {
@@ -1006,7 +1006,7 @@ function finder(name, label, filters, draw, group) {
 }
 
 // ---- urządzenia ----
-const song = e => e.detail === tr('playlista') || e.detail === tr('ulubione Sonos');
+const song = e => [tr('playlista'), tr('album'), tr('ulubione Sonos')].includes(e.detail);
 const partsOf = e => ents.filter(x => x.of === e.id);
 const toggler = e => (e.actions || []).some(a => a.id === 'toggle') && e.state !== 'offline' ? act(tr('Przełącz'), 'small', () => api('POST', 'do', { entity: e.id, do: 'toggle' }), { 'aria-label': tr('Przełącz: ') + e.name }) : null;
 const lister = e => e.kind === 'checklist' && h('a.btn.small', { href: '#lista/' + encodeURIComponent(e.id) }, tr('Otwórz listę'));
