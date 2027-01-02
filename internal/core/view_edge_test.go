@@ -115,3 +115,35 @@ func TestViewOdd(t *testing.T) {
 		t.Errorf("okładkę pobiera %v", from)
 	}
 }
+
+// Na planszy alarmu nic się nie ucina, a odczyt z jednostką zostaje na jednym klawiszu.
+func TestAlertBoards(t *testing.T) {
+	at := func(l render.Look) string {
+		if l.Cut != nil {
+			return l.Cut.Text
+		}
+		return l.Big + l.Text
+	}
+	for _, c := range []struct{ big, text, want string }{
+		{"Koniec", "Herbata", "HERB|ATA|KO|NI|EC"},
+		{"Koniec", "Sos Pomidorów", "Sos|Pomidorów|KO|NI|EC"},
+		{"450 µg/m³", "PM10 w salonie", "PM10 w|salonie||450 µg/m³|"},
+		{"1 250 W", "Suszarka", "SUSZ|ARKA||1 250 W|"},
+		{"−3,5°", "Mróz", "MR|ÓZ||−3,5°|"},
+		{"za 15 min", "Dentysta", "DENT|YSTA|za|15|min"},
+		{"Jutro", "Wystaw: Papier i plastik", "JUT|RO|Wystaw:|Papier i|plastik"},
+		{"", "Weź leki", "Weź|leki|||"},
+	} {
+		l := (Alert{Big: c.big, Text: c.text}).looks()
+		var got []string
+		for _, x := range l[1:] {
+			got = append(got, at(x))
+			if x.Big != "" && !render.Fits(x.Big, 0.2) {
+				t.Errorf("ucięte: %q", x.Big)
+			}
+		}
+		if s := strings.Join(got, "|"); s != c.want {
+			t.Errorf("%s / %s: %s", c.big, c.text, s)
+		}
+	}
+}

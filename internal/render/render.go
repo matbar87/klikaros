@@ -121,6 +121,13 @@ func Spread(word string, n int) []Look {
 	return out
 }
 
+// Fits mówi, czy napis zmieści się w jednym wierszu klawisza pismem o wielkości size, liczonej w częściach klawisza.
+func Fits(s string, size float64) bool {
+	mu.Lock()
+	defer mu.Unlock()
+	return float64(font.MeasureString(face(true, 100), s))/6400*size <= wide-0.01
+}
+
 // Bar to wycinek paska poziomu, który zajmuje kilka klawiszy obok siebie.
 type Bar struct {
 	Fill float64 `json:"fill"` // zapełnienie tego klawisza, 0–1

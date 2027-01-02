@@ -820,7 +820,7 @@ func (a Alert) looks() Looks {
 		return !strings.ContainsFunc(s, func(r rune) bool { return !unicode.IsLetter(r) })
 	}
 	put := func(i int, s string) { // jedno słowo jest wielkie, a dłuższy tekst łamie się na wiersze
-		if l[i] = (render.Look{Text: s}); len([]rune(s)) < 10 && !strings.Contains(s, " ") {
+		if l[i] = (render.Look{Text: s}); !strings.Contains(s, " ") && render.Fits(s, 0.2) {
 			l[i] = render.Look{Big: s}
 		}
 	}
@@ -838,8 +838,8 @@ func (a Alert) looks() Looks {
 	if c := render.Spread(low, 3); c != nil && letters(low) {
 		copy(l[3:], c)
 		return l
-	} else if len(w) == 1 || len(w) == 2 && len([]rune(low)) < 9 { // liczba, godzina albo „5 dni”
-		if put(4, low); len(w) == 2 {
+	} else if n := len([]rune(low)); len(w) == 1 || len(w) == 2 && n < 9 || n < 16 && unicode.IsDigit([]rune(strings.TrimLeft(low, "-−+ ") + " ")[0]) { // godzina, „5 dni” albo odczyt z jednostką
+		if put(4, low); len(w) > 1 && render.Fits(low, 0.26) {
 			l[4] = render.Look{Big: low}
 		}
 		return l

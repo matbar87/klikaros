@@ -430,8 +430,10 @@ func (e *Engine) spinTick(now time.Time) {
 	p := &e.layout.Pages[*at]
 	if v := e.viewOf(p.View); v != nil && here >= 0 {
 		_, _, n := e.sheet(p.View, v, 0, p.Keys)
-		wide := e.shape.Main() > config.Keys // podstrony powstają tu z tego, co się nie zmieściło, więc idą wszystkie albo żadna
-		some := slices.ContainsFunc(v.Pages[1:], func(s Scene) bool { return s.Auto })
+		wide := e.shape.Main() > config.Keys                          // podstrony powstają tu z tego, co się nie zmieściło, więc idą wszystkie albo żadna
+		some := slices.ContainsFunc(v.Pages[1:], func(s Scene) bool { // same przyciski, np. ulubione, czekają, aż ktoś po nie sięgnie
+			return s.Auto || wide && slices.ContainsFunc(s.Keys, func(k Spot) bool { return k != (Spot{}) && !k.Press })
+		})
 		for s := e.sub(p) + 1; s < n && some; s++ {
 			if wide || v.Pages[s].Auto {
 				e.subAt[p.ID], e.spin.at = s, now
