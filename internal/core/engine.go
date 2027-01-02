@@ -768,12 +768,14 @@ func (e *Engine) Alert(a Alert) {
 
 // announce pokazuje komunikat na wszystkich ekranach i panelach, bez sygnału.
 func (e *Engine) announce(a Alert) {
-	a.Ring = a.Ring || a.Sound != "" && a.Again > 0
-	a.Sound = "" // gra tylko panel główny
-	if a.Ring {
+	if a.Ring || a.Sound != "" && a.Again > 0 {
 		e.ringMu.Lock() // rung nie może zgasić sygnału, który właśnie się zaczyna
 		defer e.ringMu.Unlock()
+		e.mu.Lock()
+		a.Ring = a.Ring || len(e.rings) > 0 // sygnał tego panelu mógł się już skończyć
+		e.mu.Unlock()
 	}
+	a.Sound = "" // gra tylko panel główny
 	if e.Relay != nil {
 		e.Relay(&a)
 	}

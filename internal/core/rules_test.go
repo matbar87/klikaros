@@ -464,7 +464,11 @@ func TestRingEnds(t *testing.T) {
 	both(false)
 	e.Alert(a)
 	both(true)
-	e.SetProvider("m", m) // ustawienia modułu się zmieniły
+	e.SetProvider("m", nil) // moduł uruchamia się od nowa
+	e.SetProvider("m", m)
+	time.Sleep(30 * time.Millisecond)
+	both(true)
+	e.Unring("m") // ustawienia modułu się zmieniły
 	both(false)
 	e.say(Entity{ID: "okno", Name: "Okno", State: "off"})
 	r := config.Rule{ID: "a", When: config.When{Entity: "m:okno", Is: "on"}, Sound: "m:glosnik", Again: 1, Night: true, Steps: step("swiec")}

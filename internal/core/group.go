@@ -143,7 +143,6 @@ func (e *Engine) SetProvider(module string, p Provider) {
 	}
 	e.mu.Lock()
 	set(e)
-	e.dropRings(func(r *ring) bool { return r.From == module && module != "" }) // np. po zmianie ustawień modułu
 	if p == nil {
 		e.keep(module, nil)
 	}
@@ -225,6 +224,8 @@ func (e *Engine) hush() {
 // Hush zdejmuje przypomnienie ze wszystkich ekranów tego panelu i kończy powtarzanie sygnału.
 func (e *Engine) Hush() {
 	top := e
+	top.ringMu.Lock()
+	defer top.ringMu.Unlock()
 	for _, x := range append(top.others(), top) {
 		x.mu.Lock()
 		if x.ringing {

@@ -78,6 +78,13 @@ func (e *Engine) unring(a Alert) {
 	})
 }
 
+// Unring kończy sygnały modułu, np. po zmianie jego ustawień. Gdy moduł tylko uruchamia się od nowa, sygnały grają dalej.
+func (e *Engine) Unring(module string) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.dropRings(func(r *ring) bool { return r.From == module && module != "" })
+}
+
 // ringDue gra sygnały, na które nikt nie zareagował; wymaga trzymania mu.
 func (e *Engine) ringDue(now time.Time) {
 	e.dropRings(func(r *ring) bool { return now.Sub(r.from) > ringTime })
@@ -89,14 +96,20 @@ func (e *Engine) ringDue(now time.Time) {
 		if !r.Night && e.night() { // w nocy nie budzi też ekranu
 			continue
 		}
-		go func(a Alert, rule string) {
-			e.announce(a)
-			if err := e.chime(a); rule != "" {
-				e.fault(rule, err)
+		go func(r *ring) {
+			e.mu.Lock()
+			on := slices.Contains(e.rings, r) // ktoś mógł właśnie zareagować
+			e.mu.Unlock()
+			if !on {
+				return
+			}
+			e.announce(r.Alert)
+			if err := e.chime(r.Alert); r.rule != "" {
+				e.fault(r.rule, err)
 			} else if err != nil {
 				log.Printf(lang.T("sygnał: %v"), err)
 			}
-		}(r.Alert, r.rule)
+		}(r)
 	}
 }
 

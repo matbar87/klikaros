@@ -442,6 +442,7 @@ func (m *Manager) Enable(id string, on bool) error {
 		m.start(id)
 	} else {
 		m.stop(id)
+		m.Engine.Unring(id)
 	}
 	return nil
 }
@@ -483,6 +484,7 @@ func (m *Manager) Configure(id string, values map[string]any) error {
 	}
 	m.touched(id)
 	m.restart(id)
+	m.Engine.Unring(id)
 	m.forget(id) // po zmianie ustawień liczy się tylko to, co moduł zgłosi teraz
 	return nil
 }
@@ -616,6 +618,7 @@ func (m *Manager) Remove(id string) error {
 		return err
 	}
 	m.stop(id)
+	m.Engine.Unring(id)
 	if err := os.RemoveAll(filepath.Join(m.Dir, id)); err != nil {
 		return err
 	}
