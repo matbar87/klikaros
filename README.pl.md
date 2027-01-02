@@ -4,7 +4,7 @@
 
 *[English version](README.md)*
 
-Mały system operacyjny na Raspberry Pi Zero W, który steruje domem z panelu Ajazz albo małego ekranu dotykowego Waveshare. Startuje do pamięci RAM,
+Mały system operacyjny na Raspberry Pi Zero W, Zero 2 W i 3, który steruje domem z panelu Ajazz albo małego ekranu dotykowego Waveshare. Startuje do pamięci RAM,
 pokazuje na klawiszach stan urządzeń i daje się ustawić w przeglądarce, w sieci domowej.
 Oprogramowania samego panelu nie trzeba zmieniać.
 
@@ -16,12 +16,12 @@ KlikarOS to niezależny projekt. Nie tworzą go ani nie wspierają firmy Ajazz i
 
 | | |
 |---|---|
-| **Raspberry Pi Zero W** albo **Zero 2 W** | Mały komputer z Wi-Fi. KlikarOS powstał z myślą o wolniejszym Zero W, więc nowszy nie jest potrzebny. |
+| **Raspberry Pi Zero W**, **Zero 2 W**, **3B**, **3B+** albo **3A+** | Mały komputer z Wi-Fi. KlikarOS powstał z myślą o najwolniejszym Zero W, więc szybszy nie jest potrzebny. Na Pi 3 działa na razie tylko w symulacji. |
 | **Ekran** | Co najmniej jeden z listy poniżej. Do jednego Raspberry Pi możesz podpiąć panel USB i ekran na GPIO naraz; każdy ma własny układ klawiszy. |
 | **Karta micro SD** | Co najmniej 1 GB. System zajmuje mało miejsca i zapisuje na karcie tylko zmiany ustawień. |
-| **Przejściówka OTG** | Tylko do panelu USB: z micro USB na zwykłe gniazdo USB-A. Do niej wchodzi kabel panelu. |
+| **Przejściówka OTG** | Tylko do panelu USB i tylko przy Zero: z micro USB na zwykłe gniazdo USB-A. Do niej wchodzi kabel panelu. |
 | **Zasilacz 5 V** | Z wtyczką micro USB, najlepiej 2,5 A. Zasila też panel. |
-| **Wi-Fi 2,4 GHz** | Zero W nie widzi sieci 5 GHz. Zamiast Wi-Fi może być karta sieciowa USB. |
+| **Wi-Fi** | Zero i 3B widzą tylko sieci 2,4 GHz, a 3B+ i 3A+ także 5 GHz. Zamiast Wi-Fi może być kabel: wprost do 3B i 3B+, a do pozostałych przez kartę sieciową USB. |
 
 ### Jakie ekrany działają
 
@@ -48,11 +48,13 @@ Trzymaj Raspberry Pi rzędem pinów do góry, a gniazdem karty w lewo. Z dwóch 
 
 Gniazda wyglądają tak samo, ale dane idą tylko przez `USB`. W drugim panel zaświeci swoim logo i nic więcej się nie stanie.
 
+Na **Raspberry Pi 3** jest prościej: panel podłącz do dowolnego dużego gniazda USB, a zasilacz do jedynego gniazda micro USB.
+
 ### Ekran na złączu GPIO
 
 1. Odłącz zasilanie.
 2. Nałóż ekran na rząd pinów Raspberry Pi tak, żeby zakrył płytkę. Gniazdo ekranu ma 26 pinów i wchodzi na koniec rzędu bliżej karty.
-3. Podłącz zasilacz do gniazda `PWR`.
+3. Podłącz zasilacz, w Zero do gniazda `PWR`.
 
 Raspberry Pi Zero **W** często nie ma wlutowanych pinów. Są w wersji **WH**, a do zwykłej trzeba je dolutować.
 Ekran pozostaje ciemny albo biały, dopóki nie wybierzesz jego modelu w konfiguratorze: takiego ekranu system nie potrafi sam rozpoznać.
@@ -81,7 +83,7 @@ Przy pierwszej instalacji postępuj według [Instalacji bez panelu USB](#instala
 
 Następne wersje zainstalujesz z zakładki *System*, bez wyjmowania karty.
 
-Zamiast Wi-Fi można podłączyć kartę sieciową USB. Język zmienisz też później, w zakładce *System*.
+Zamiast Wi-Fi można podłączyć kabel sieciowy. Język zmienisz też później, w zakładce *System*.
 Panele zaktualizowane ze starszej wersji zostają przy polskim, a adres `http://ajazz.local` nadal w nich działa.
 
 ### Instalacja bez panelu USB

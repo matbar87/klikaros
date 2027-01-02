@@ -1,3 +1,8 @@
+2.8.0
+- The system also runs on the Raspberry Pi 3B, 3B+ and 3A+. It is the same image as for the Zero.
+- On the 3B+ and 3A+ the network list also shows 5 GHz Wi-Fi.
+- The image and updates are about 1 MB smaller.
+
 2.7.0
 - Ready-made views for the whole panel: Today, music with its cover, air conditioning and, once the modules are updated, also weather, air quality, calendar, departures, waste, timers and the washing machine. Add them in Layout with “Add ready-made views” or on the panel itself.
 - Buttons on views work. The large knob goes through views and subpages; the left and right ones control what you see, for example volume and tracks.

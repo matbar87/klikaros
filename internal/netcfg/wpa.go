@@ -68,10 +68,9 @@ func parseScan(s string) []Network {
 		if i == 0 || len(f) < 5 {
 			continue
 		}
-		freq, _ := strconv.Atoi(f[1])
 		sig, _ := strconv.Atoi(f[2])
 		ssid := unescape(f[4])
-		if freq > 3000 || ssid == "" || strings.Trim(ssid, "\x00") == "" || ssid == APName {
+		if ssid == "" || strings.Trim(ssid, "\x00") == "" || ssid == APName {
 			continue
 		}
 		if o, ok := best[ssid]; !ok || sig > o.Signal {

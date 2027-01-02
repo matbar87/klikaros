@@ -55,7 +55,7 @@ done
 
 python3 -I os/wifi.py "$WF" "$WIFI_FIRMWARE_REV" "$R/lib/firmware/brcm"
 bt() { git -C "$BF" show "$BT_FIRMWARE_REV:debian/firmware/$1" >"$R/lib/firmware/brcm/$2.hcd"; }
-bt broadcom/BCM43430A1.hcd BCM43430A1; bt broadcom/BCM43430B0.hcd BCM43430B0
+bt broadcom/BCM43430A1.hcd BCM43430A1; bt broadcom/BCM43430B0.hcd BCM43430B0; bt broadcom/BCM4345C0.hcd BCM4345C0
 bt synaptics/SYN43430A1.hcd BCM43430A1.raspberrypi,model-zero-2-w; bt synaptics/SYN43430B0.hcd BCM43430B0.raspberrypi,model-zero-2-w
 cp os/regdb/regulatory.db os/regdb/regulatory.db.p7s "$R/lib/firmware/" # bez niej jądro pomija kod kraju i kanały 12-13
 
@@ -67,7 +67,7 @@ P=$B/paczka; rm -rf "$P"; mkdir -p "$P"
 cp "$B/initramfs" "$P/"
 echo "$VERSION" >"$P/version.txt"
 echo "console=tty1 quiet consoleblank=60 panic=10 net.ifnames=0" >"$P/cmdline.txt"
-for f in kernel.img kernel7.img bcm2708-rpi-zero-w.dtb bcm2710-rpi-zero-2-w.dtb; do fw "boot/$f" >"$P/$f"; done
+for f in kernel.img kernel7.img bcm2708-rpi-zero-w.dtb bcm2710-rpi-zero-2-w.dtb bcm2710-rpi-3-b.dtb bcm2710-rpi-3-b-plus.dtb; do fw "boot/$f" >"$P/$f"; done
 for f in "$P"/*.dtb; do python3 -I os/spi.py "$f"; done
 tar -C "$P" --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$SOURCE_DATE_EPOCH" -cf "$D/system-$VERSION.tar" $(ls "$P")
 

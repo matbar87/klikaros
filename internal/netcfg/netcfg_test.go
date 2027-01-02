@@ -37,7 +37,7 @@ func TestScan(t *testing.T) {
 	n := parseScan("bssid / frequency / signal level / flags / ssid\n" +
 		"aa\t2412\t-70\t[WPA2-PSK-CCMP][ESS]\tM\\xc3\\xb3j dom\nbb\t2437\t-40\t[WPA2-PSK-CCMP][ESS]\tM\\xc3\\xb3j dom\n" +
 		"cc\t5180\t-30\t[WPA2-PSK-CCMP][ESS]\tPiatka\ndd\t2462\t-80\t[ESS]\tKawiarnia\nee\t2462\t-80\t[ESS]\t\n")
-	if len(n) != 2 || n[0] != (Network{"Mój dom", -40, false}) || !n[1].Open {
+	if len(n) != 3 || n[0].SSID != "Piatka" || n[1] != (Network{"Mój dom", -40, false}) || !n[2].Open {
 		t.Fatalf("%+v", n)
 	}
 }

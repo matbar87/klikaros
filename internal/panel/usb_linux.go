@@ -63,13 +63,31 @@ func usbParent(name string) string {
 	return ""
 }
 
-// AloneUSB mówi, czy na tym samym koncentratorze nie ma innych urządzeń, na przykład karty sieciowej.
+// AloneUSB mówi, czy na tym samym koncentratorze nie ma niczego, czego nie wolno przerwać. Karta sieciowa bez kabla nie przeszkadza:
+// Pi 3 ma ją wbudowaną zawsze.
 func AloneUSB(name string) bool { return aloneIn(usbDevices, name) }
 
 func aloneIn(dir, name string) bool {
 	all, _ := os.ReadDir(dir)
+	under := usbParent(name) + "."
+	if bus, ok := strings.CutPrefix(under, "usb"); ok {
+		under = strings.TrimSuffix(bus, ".") + "-"
+	}
 	for _, d := range all {
-		if n := d.Name(); n != name && !strings.Contains(n, ":") && usbParent(n) == usbParent(name) {
+		n := d.Name()
+		if n == name || strings.Contains(n, ":") || !strings.HasPrefix(n, under) || strings.HasPrefix(n, name+".") {
+			continue
+		}
+		if b, _ := os.ReadFile(filepath.Join(dir, n, "bDeviceClass")); strings.TrimSpace(string(b)) == "09" {
+			continue // koncentrator; to, co jest do niego podłączone, też jest na tej liście
+		}
+		cards, _ := filepath.Glob(filepath.Join(dir, n, n+":*", "net", "*"))
+		for _, c := range cards {
+			if b, _ := os.ReadFile(filepath.Join(c, "carrier")); strings.TrimSpace(string(b)) == "1" {
+				return false
+			}
+		}
+		if len(cards) == 0 {
 			return false
 		}
 	}

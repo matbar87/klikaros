@@ -69,8 +69,8 @@ HOME = wpa("wlan1", "ssid=\"Dom\"\\nmode=2\\nfrequency=2412\\nkey_mgmt=WPA-PSK\\
 
 class Pi:
     """Jedna karta SD i komputer, do którego jest włożona."""
-    def __init__(self, name, version=os.environ.get("QEMU_WERSJA", "1.0.0"), pid="3002", eth=True, zero2=False):
-        self.name, self.pid, self.eth, self.zero2 = name, pid, eth, zero2
+    def __init__(self, name, version=os.environ.get("QEMU_WERSJA", "1.0.0"), pid="3002", eth=True, zero2=False, pi3=""):
+        self.name, self.pid, self.eth, self.zero2, self.pi3, self.arm7 = name, pid, eth, zero2, pi3, zero2 or bool(pi3)
         self.tty = "ttyAMA0" if zero2 else "ttyAMA1"; self.dir = f"{WORK}/{name}"; shutil.rmtree(self.dir, ignore_errors=True); os.makedirs(self.dir)
         self.card, self.q, self.tryboot = self.dir + "/karta.img", None, False
         with zipfile.ZipFile(next(n for n in (f"{ROOT}/dist/{x}-{version}.img.zip" for x in ("klikaros", "ajazz-control-pi")) if os.path.exists(n))) as z: z.extract(z.namelist()[0], self.dir); os.rename(f"{self.dir}/{z.namelist()[0]}", self.card)
@@ -89,22 +89,26 @@ class Pi:
         self.tryboot, ok, kv = False, True, {}
         for l in self.read(cfg).decode().splitlines():
             l = l.split("#")[0].strip()
-            if l.startswith("["): ok = l in ("[all]", "[pi02]" if self.zero2 else "[pi0]")
+            if l.startswith("["): ok = l in ("[all]", "[pi3]" if self.pi3 else "[pi02]" if self.zero2 else "[pi0]")
             elif ok and "=" in l: kv.update([l.split("=", 1)])
             elif ok and l.startswith("initramfs "): kv["initramfs"] = l.split()[1]
         pre = kv["os_prefix"]; self.slot = pre
         say(f"{self.name}: start z {cfg}, kopia {pre}, {kv['kernel']}")
         for f in (kv["kernel"], kv["initramfs"], "cmdline.txt"): open(f"{self.dir}/{f}", "wb").write(self.read(pre + f))
-        d = fdt.parse_dtb(self.read(pre + ("bcm2710-rpi-zero-2-w.dtb" if self.zero2 else "bcm2708-rpi-zero-w.dtb")))
-        if not self.zero2:  # czego emulator nie ma: Bluetooth na porcie szeregowym, blok zasilania ASB i DMA dla SPI
+        d = fdt.parse_dtb(self.read(pre + (f"bcm2710-rpi-{self.pi3}.dtb" if self.pi3 else "bcm2710-rpi-zero-2-w.dtb" if self.zero2 else "bcm2708-rpi-zero-w.dtb")))
+        if self.pi3:  # emulator Pi 3 nie uruchamia 32-bitowego jądra, więc opis Pi 3 trafia do Pi 2, które ma inne numery rdzeni
+            d.remove_node("bluetooth", "/soc/serial@7e201000"); d.get_node("/soc/mmcnr@7e300000").set_property("status", "disabled")
+            for c in d.get_node("/cpus").nodes:
+                if c.name.startswith("cpu@"): c.set_property("reg", [0xf00 + int(c.name[4:])]); c.remove_property("enable-method")
+        elif not self.zero2:  # czego emulator nie ma: Bluetooth na porcie szeregowym, blok zasilania ASB i DMA dla SPI
             for x in ("dmas", "dma-names"): d.remove_property(x, "/soc/spi@7e204000")
             d.remove_node("bluetooth", "/soc/serial@7e201000")
             w = d.get_node("/soc/watchdog@7e100000"); w.set_property("reg", w.get_property("reg").data[:2])
         if self.zero2: d = fdt.parse_dtb(run("git", "-C", FW, "show", FWREV + ":boot/bcm2709-rpi-2-b.dtb"))
         open(self.dir + "/dtb", "wb").write(d.to_dtb())
-        with open(f"{self.dir}/{kv['initramfs']}", "ab") as f: f.write(b"\0" * (-f.tell() % 4)); f.write(overlay(self.pid, self.eth, self.zero2, self.tty, self.dir))
+        with open(f"{self.dir}/{kv['initramfs']}", "ab") as f: f.write(b"\0" * (-f.tell() % 4)); f.write(overlay(self.pid, self.eth, self.arm7, self.tty, self.dir))
         cmd = open(self.dir + "/cmdline.txt").read().strip() + f" console={self.tty} dwc_otg.fiq_enable=0 dwc_otg.fiq_fsm_enable=0 dwc_otg.lpm_enable=0 " + extra
-        a = ["qemu-system-aarch64" if self.zero2 else "qemu-system-arm", "-M", "raspi2b" if self.zero2 else "raspi0", "-kernel", f"{self.dir}/{kv['kernel']}", "-initrd", f"{self.dir}/{kv['initramfs']}", "-dtb", self.dir + "/dtb",
+        a = ["qemu-system-aarch64" if self.arm7 else "qemu-system-arm", "-M", "raspi2b" if self.arm7 else "raspi0", "-kernel", f"{self.dir}/{kv['kernel']}", "-initrd", f"{self.dir}/{kv['initramfs']}", "-dtb", self.dir + "/dtb",
              "-append", cmd, "-drive", f"file={self.card},if=sd,format=raw", "-display", "none", "-serial", "stdio", "-monitor", "none", "-no-reboot"]
         if self.eth: a += ["-netdev", f"user,id=n,hostfwd=tcp:127.0.0.1:{self.web}-:80,hostfwd=tcp:127.0.0.1:{self.panel}-:9000", "-device", "usb-net,netdev=n"]
         self.start, self.log = time.time(), ""
@@ -222,9 +226,9 @@ def save_screens(p, name):
     im.resize((720, 480)).save(f"{WORK}/{name}.png"); return s
 
 
-def podstawy(zero2=False):
+def podstawy(zero2=False, pi3=""):
     """Pierwszy start, panel, kod, logowanie, zmiana strony przyciskiem, pamięć i czas."""
-    p = Pi("podstawy" + ("2" if zero2 else ""), zero2=zero2, pid="3002" if not zero2 else "1001"); p.boot(); p.up()
+    p = Pi("podstawy" + ("2" if zero2 else pi3), zero2=zero2, pi3=pi3, pid="3002" if not zero2 else "1001"); p.boot(); p.up()
     p.wait("panel podłączony", lambda: p.api("GET", "/api/session") and p.screen()["shows"] > 0 and all(p.screen()["keys"]), 40)
     save_screens(p, p.name + "-start"); p.login()
     v = p.wait("panel w konfiguratorze", lambda: (x := p.api("GET", "/api/state")["view"]).get("panel") and x, 20); say("panel:", v["panel"], "przytrzymanie:", v["hold"])
@@ -253,6 +257,16 @@ def bezdanych():
 def zero2():
     """To samo na Raspberry Pi Zero 2 W (jądro v7) i starszym panelu bez zdarzeń puszczenia."""
     podstawy(True)
+
+
+def pi3():
+    """To samo z opisem sprzętu Raspberry Pi 3B."""
+    podstawy(pi3="3-b")
+
+
+def pi3plus():
+    """To samo z opisem sprzętu Raspberry Pi 3B+ i 3A+."""
+    podstawy(pi3="3-b-plus")
 
 
 def state(p): return p.api("GET", "/api/system")["update"]
@@ -391,7 +405,7 @@ def bluetooth():
     p.api("POST", "/api/modules/proba/enable", {"on": False}); time.sleep(2); p.off()
 
 
-ALL = {f.__name__: f for f in (podstawy, zero2, bezdanych, aktualizacja, panika, petla, slepa, zasilanie, wifi, bezpanelu, slepawifi, wifitxt, gpio, bluetooth)}
+ALL = {f.__name__: f for f in (podstawy, zero2, pi3, pi3plus, bezdanych, aktualizacja, panika, petla, slepa, zasilanie, wifi, bezpanelu, slepawifi, wifitxt, gpio, bluetooth)}
 if __name__ == "__main__":
     if len(sys.argv) < 2: raise SystemExit("\n".join(f"{n:12} {(f.__doc__ or '').strip()}" for n, f in ALL.items()))
     hub()

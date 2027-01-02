@@ -22,6 +22,25 @@ func TestUSB(t *testing.T) {
 	if !aloneIn(dir, "1-1") || aloneIn(dir, "1-1.1") || !aloneIn(dir, "2-1") {
 		t.Error("sąsiedzi na koncentratorze")
 	}
+	// Pi 3: panel obok wbudowanej karty sieciowej, w 3B+ schowanej za drugim koncentratorem.
+	pi3, carrier := t.TempDir(), ""
+	for n, class := range map[string]string{"usb1": "09", "1-1": "09", "1-1.1": "09", "1-1.1.1": "ff", "1-1.3": "00"} {
+		_ = os.MkdirAll(filepath.Join(pi3, n), 0o700)
+		_ = os.WriteFile(filepath.Join(pi3, n, "bDeviceClass"), []byte(class+"\n"), 0o600)
+	}
+	carrier = filepath.Join(pi3, "1-1.1.1/1-1.1.1:1.0/net/eth0/carrier")
+	_ = os.MkdirAll(filepath.Dir(carrier), 0o700)
+	for cable, want := range map[string]bool{"0\n": true, "1\n": false} {
+		_ = os.WriteFile(carrier, []byte(cable), 0o600)
+		if aloneIn(pi3, "1-1.3") != want {
+			t.Errorf("kabel %q: %v", cable, !want)
+		}
+	}
+	_ = os.Mkdir(filepath.Join(pi3, "1-1.2"), 0o700) // coś innego, na przykład drugi panel
+	_ = os.WriteFile(carrier, []byte("0"), 0o600)
+	if aloneIn(pi3, "1-1.3") {
+		t.Error("przerwałby pracę sąsiada")
+	}
 	if err := replugIn(dir, "1-1.1", 0); err != nil {
 		t.Fatal(err)
 	}

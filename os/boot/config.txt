@@ -11,4 +11,6 @@ hdmi_force_hotplug=1
 kernel=kernel.img
 [pi02]
 kernel=kernel7.img
+[pi3]
+kernel=kernel7.img
 [all]

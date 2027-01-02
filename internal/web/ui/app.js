@@ -166,7 +166,7 @@ function wifiGate(s) {
     langPick(s),
     s.error && h('p.err', null, s.error),
     trouble(s),
-    h('p.dim', null, tr('Telefon jest teraz połączony z siecią panelu. Wybierz swoją sieć domową w paśmie 2,4 GHz.')),
+    h('p.dim', null, tr('Telefon jest teraz połączony z siecią panelu. Wybierz swoją sieć domową. Raspberry Pi Zero i 3B widzą tylko sieci 2,4 GHz.')),
     nets.length ? field(tr('Sieć'), select(nets.map(n => [n.ssid, n.ssid]).concat([['', tr('Inna sieć…')]]), nets[0].ssid, v => { ssid.value = v; ssid.parentNode.hidden = !!v; })) : null,
     (() => { const f = field(tr('Nazwa sieci'), ssid); f.hidden = nets.length > 0; return f; })(),
     field(tr('Hasło do Wi‑Fi'), pass), reveal(pass),

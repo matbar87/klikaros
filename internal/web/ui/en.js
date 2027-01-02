@@ -15,7 +15,7 @@ export default {
  "Czekam na panel": "Waiting for the panel",
  "Strona połączy się sama, gdy panel będzie gotowy.": "This page will connect by itself when the panel is ready.",
  "Podłącz panel do Wi‑Fi": "Connect the panel to Wi‑Fi",
- "Telefon jest teraz połączony z siecią panelu. Wybierz swoją sieć domową w paśmie 2,4 GHz.": "Your phone is now connected to the panel's own network. Choose your home network on the 2.4 GHz band.",
+ "Telefon jest teraz połączony z siecią panelu. Wybierz swoją sieć domową. Raspberry Pi Zero i 3B widzą tylko sieci 2,4 GHz.": "Your phone is now connected to the panel's own network. Choose your home network. The Raspberry Pi Zero and 3B only see 2.4 GHz networks.",
  "Sieć": "Network",
  "Inna sieć…": "Other network…",
  "Nazwa sieci": "Network name",
