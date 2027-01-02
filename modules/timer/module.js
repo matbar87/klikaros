@@ -10,8 +10,8 @@ const watch = { run: false, sum: 0, from: 0 };
 const timers = lines(settings.timers).map(([name, min]) => ({ id: uid('t.' + name), name, len: Math.round(parseFloat(min.replace(',', '.')) * 60000), end: 0, left: 0 })).filter(t => t.len > 0 && t.len < 86400000);
 // Odliczanie przetrwa ponowne uruchomienie modułu, np. po zmianie języka. Po restarcie panelu zegar mono() liczy od nowa, więc zapis się nie przyda.
 function save() {
-  const run = { boot: time.boot, own: own.end, watch: Object.assign({}, watch), timers: {} };
-  for (const t of timers) if (t.end || t.left) run.timers[t.id] = { end: t.end, left: t.left };
+  const run = { boot: time.boot, own: own.end, rang: own.rang, watch: Object.assign({}, watch), timers: {} };
+  for (const t of timers) if (t.end || t.left || t.rang) run.timers[t.id] = { end: t.end, left: t.left, rang: t.rang };
   try { store.set('run', run); } catch (e) { /* odliczanie działa także bez zapisu */ }
 }
 let later = 0;
@@ -19,6 +19,7 @@ const saveSoon = () => { clearTimeout(later); later = setTimeout(save, 1000); };
 const was = store.get('run');
 if (was && was.boot === time.boot) {
   own.end = was.own;
+  own.rang = was.rang;
   Object.assign(watch, was.watch);
   for (const t of timers) Object.assign(t, was.timers[t.id]);
 }

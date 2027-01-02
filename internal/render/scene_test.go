@@ -1,6 +1,7 @@
 package render
 
 import (
+	"bytes"
 	"image"
 	"image/color"
 	"image/draw"
@@ -115,5 +116,17 @@ func TestLongLow(t *testing.T) {
 	}
 	if one, two := ink("Klima"), ink("Klimatyzator w sypialni"); two < one+6 {
 		t.Errorf("wiersze z pismem: krótka nazwa %d, długa %d", one, two)
+	}
+}
+
+// Księżyc zostaje księżycem, także gdy nikt nie powiedział, że jest noc.
+func TestMoon(t *testing.T) {
+	for _, sky := range []string{"moon", "moon-cloud"} {
+		a, b := image.NewRGBA(image.Rect(0, 0, 60, 60)), image.NewRGBA(image.Rect(0, 0, 60, 60))
+		WeatherArt(a, sky, 30, 30, 28, false, false)
+		WeatherArt(b, sky, 30, 30, 28, true, false)
+		if !bytes.Equal(a.Pix, b.Pix) {
+			t.Error(sky)
+		}
 	}
 }

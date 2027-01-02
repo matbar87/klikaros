@@ -316,6 +316,7 @@ func streak(im *image.RGBA, x1, y1, x2, y2, w float64, c color.RGBA, a float64) 
 
 // WeatherArt rysuje kolorową pogodę w kwadracie o środku x, y i połowie boku r. Duża ma blask.
 func WeatherArt(im *image.RGBA, sky string, x, y, r float64, night, big bool) {
+	night = night || strings.HasPrefix(sky, "moon")
 	sun := func(x, y, r float64) {
 		if big {
 			glow(im, x, y, r*3.4, rgb("#FFE9A8"), 0.55)

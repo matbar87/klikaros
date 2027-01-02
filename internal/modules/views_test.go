@@ -88,3 +88,24 @@ func TestViews(t *testing.T) {
 		t.Error("nieznany widok")
 	}
 }
+
+// Po ponownym uruchomieniu modułu ruszenie minutnika dalej ucisza jego sygnał.
+func TestTimerRingRestart(t *testing.T) {
+	r := newRig(t)
+	r.install("timer", obj{"timers": "Herbata = 0,01", "sound": "x:glosnik", "again": "5"})
+	r.do("timer:t.Herbata", "toggle", "")
+	r.until("sygnał", func() bool { return r.e.View().Ring })
+	p, err := r.m.get("timer")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := r.m.renew("timer", p.pkg); err != nil {
+		t.Fatal(err)
+	}
+	r.until("po uruchomieniu", func() bool { return r.ent("timer:t.Herbata").State == "off" })
+	if !r.e.View().Ring {
+		t.Fatal("sygnał zgasł razem z modułem")
+	}
+	r.do("timer:t.Herbata", "reset", "")
+	r.until("cisza", func() bool { return !r.e.View().Ring })
+}

@@ -380,7 +380,12 @@ func (m *Manager) renew(id string, p Package) error {
 	return m.start(id)
 }
 
-func (m *Manager) restart(id string) { m.stop(id); m.start(id) }
+// restart uruchamia moduł z nowymi ustawieniami. Dawny sygnał cichnie, zanim moduł zacznie swój.
+func (m *Manager) restart(id string) {
+	m.stop(id)
+	m.Engine.Unring(id)
+	m.start(id)
+}
 
 // List zwraca moduły do pokazania w konfiguratorze.
 func (m *Manager) List() []Info {
@@ -484,7 +489,6 @@ func (m *Manager) Configure(id string, values map[string]any) error {
 	}
 	m.touched(id)
 	m.restart(id)
-	m.Engine.Unring(id)
 	m.forget(id) // po zmianie ustawień liczy się tylko to, co moduł zgłosi teraz
 	return nil
 }

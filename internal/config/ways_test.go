@@ -34,3 +34,12 @@ func TestWays(t *testing.T) {
 		t.Error("z przyciskami klawisze stron są zbędne")
 	}
 }
+
+func TestUsed(t *testing.T) {
+	if l := (Layout{Pages: []Page{{ID: "a"}}}); l.Used() {
+		t.Error("pusty układ")
+	}
+	if l := (Layout{Pages: []Page{{ID: "a", View: "core:home"}}}); !l.Used() {
+		t.Error("układ z samym widokiem")
+	}
+}

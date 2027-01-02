@@ -101,8 +101,16 @@ func (e *Engine) sheet(id string, v *Vista, sub int, own []*config.Key) (looks [
 	taken := func(i int) bool { return i < len(own) && own[i] != nil }
 	back := v.Pages[0].Back
 	module, _, _ := strings.Cut(id, ":")
+	owner := module // moduł, który pobiera okładki; widoki panelu pokazują to, co gra gdzie indziej
+	if module == "core" {
+		x, ok := e.playing()
+		if !ok {
+			x.ID = e.lastPlaying
+		}
+		owner, _, _ = strings.Cut(x.ID, ":")
+	}
 	lay := func(i int, k Spot) {
-		k.Art = e.pictureOf(module, k.Art)
+		k.Art = e.pictureOf(owner, k.Art)
 		looks[i] = render.Look{State: "info", View: &render.Spot{At: i, Item: k.Item}}
 		if k.Do == "" {
 			return
@@ -138,7 +146,11 @@ func (e *Engine) sheet(id string, v *Vista, sub int, own []*config.Key) (looks [
 		}
 		var free []int
 		for i := range main {
-			if !block[i] && !taken(i) {
+			if block[i] {
+				continue
+			} else if taken(i) {
+				lay(i, Spot{})
+			} else {
 				free = append(free, i)
 			}
 		}
@@ -163,7 +175,7 @@ func (e *Engine) sheet(id string, v *Vista, sub int, own []*config.Key) (looks [
 			}
 		}
 	}
-	back.Art = e.pictureOf(module, back.Art)
+	back.Art = e.pictureOf(owner, back.Art)
 	back.Cols, back.Rows, back.Gap = e.shape.Cols, e.shape.Rows, e.gap()
 	for i := range main {
 		looks[i].View.Back = back
@@ -210,6 +222,9 @@ func (e *Engine) viewLooks(page int, now time.Time) []render.Look {
 	}
 	out, _, _ := e.sheet(p.View, v, e.sub(p), p.Keys)
 	for i, k := range p.Keys {
+		if k == nil && i >= e.shape.Main() && i < len(e.layout.Pages[0].Keys) { // pusty mały ekranik pokazuje to samo co na pierwszej stronie
+			k = e.layout.Pages[0].Keys[i]
+		}
 		if i < len(out) && k != nil {
 			out[i] = e.resolve(e.swap(k, i), "")
 		}
@@ -413,9 +428,10 @@ func (e *Engine) spinTick(now time.Time) {
 	}
 	// Najpierw podstrony, które moduł chce pokazywać, potem następny widok.
 	p := &e.layout.Pages[*at]
-	if v := e.viewOf(p.View); v != nil && here >= 0 && e.shape.Main() <= config.Keys {
-		for s := e.sub(p) + 1; s < len(v.Pages); s++ {
-			if v.Pages[s].Auto {
+	if v := e.viewOf(p.View); v != nil && here >= 0 {
+		_, _, n := e.sheet(p.View, v, 0, p.Keys)
+		for s := e.sub(p) + 1; s < n; s++ {
+			if e.shape.Main() > config.Keys || v.Pages[s].Auto { // na większym ekranie podstrony powstają z tego, co się nie zmieściło
 				e.subAt[p.ID], e.spin.at = s, now
 				e.touch()
 				return
@@ -456,8 +472,12 @@ func (e *Engine) spinInput(ev panel.Event) bool {
 		p := &e.layout.Pages[page]
 		if ev.Index < len(p.Keys) && p.Keys[ev.Index] != nil {
 			if k := p.Keys[ev.Index]; k.Press != nil {
+				stay()
+				if k.Press.Entity == "core:nav" || strings.HasPrefix(k.Press.Entity, "core:page.") { // wybrana strona ma być widoczna
+					e.saver, e.page = false, page
+				}
 				go e.runFor(*k.Press, "", -2)
-				return stay()
+				return true
 			}
 		} else if a := e.viewAct(page, ev.Index); a != nil {
 			e.runView(*a, page, ev.Index)
@@ -567,11 +587,18 @@ func (e *Engine) playerView(x *Entity) *Vista {
 	if x.State == "offline" {
 		title = lang.T("Brak połączenia")
 	}
+	sleeps := !on && x.can("power") // telewizor trzeba najpierw włączyć
+	if sleeps && x.State != "offline" {
+		title = lang.T("Wyłączony")
+	}
 	play := Spot{Item: render.Item{Icon: "play", Press: true, On: on}, Do: "toggle"}
 	if on {
 		play.Icon = "pause"
 	}
-	if l := x.level("position"); l != nil && l.Max > 0 {
+	if sleeps {
+		play = button("power", "", "power")
+	}
+	if l := x.level("position"); l != nil && l.Max > 0 && !sleeps {
 		v := l.Value
 		if l.At > 0 {
 			v += max(time.Since(time.UnixMilli(l.At)).Seconds(), 0)
@@ -588,10 +615,23 @@ func (e *Engine) playerView(x *Entity) *Vista {
 	whom := info(render.Item{Text: who, Low: x.Name})
 	if who == "" {
 		whom = info(render.Item{Icon: "speaker", Low: x.Name})
+		if on && x.can("power") {
+			whom = Spot{Item: render.Item{Icon: "power", Press: true, On: true}, Do: "power"}
+		}
+	}
+	back1, skip := button("back", "", "prev"), button("skip", "", "next")
+	switch {
+	case sleeps:
+		back1, skip = Spot{}, Spot{}
+	case x.can("prev") && x.can("next"):
+	case x.level("volume") != nil:
+		back1, skip = button("minus", "", "@down:volume"), button("plus", "", "@up:volume")
+	default:
+		back1, skip = Spot{}, Spot{}
 	}
 	back := render.Back{Kind: "cover", Art: art}
 	back3 := back
-	v := &Vista{Idle: !on, Pages: []Scene{{Back: back, Keys: []Spot{first, info(render.Item{Text: title}), whom, button("back", "", "prev"), play, button("skip", "", "next")}}}}
+	v := &Vista{Idle: !on, Pages: []Scene{{Back: back, Keys: []Spot{first, info(render.Item{Text: title}), whom, back1, play, skip}}}}
 	if art != "" {
 		back.Big = true
 		v.Pages = append(v.Pages, Scene{Name: lang.T("Okładka"), Back: back, Keys: []Spot{{}, {}, info(render.Item{Text: title, Low: who}), {}, {}, play}})
@@ -719,10 +759,11 @@ func (e *Engine) today() *Vista {
 		}
 		keys = append(keys, k)
 	}
-	if x, ok := e.entity("calendar:next"); ok && x.State != "offline" && x.Label != "" {
+	// Treść jest w Label, a entity czyści ją, gdy urządzenie ma nazwę od użytkownika.
+	if x, ok := e.entities["calendar:next"]; ok && x.State != "offline" && x.Label != "" {
 		keys = append(keys, info(render.Item{Top: x.Big, Text: x.Label}))
 	}
-	if x, ok := e.entity("waste:next"); ok && x.State == "on" {
+	if x, ok := e.entities["waste:next"]; ok && x.State == "on" {
 		keys = append(keys, info(render.Item{Top: x.Big, Icon: "trash", Low: x.Label}))
 	}
 	if x, ok := e.playing(); ok {

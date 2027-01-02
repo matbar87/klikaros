@@ -182,6 +182,9 @@ func (c *Config) Validate() error {
 // Used mówi, że na którejś stronie coś już jest.
 func (l *Layout) Used() bool {
 	for _, p := range l.Pages {
+		if p.View != "" {
+			return true
+		}
 		for _, k := range p.Keys {
 			if k != nil {
 				return true

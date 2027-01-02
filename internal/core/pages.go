@@ -20,6 +20,15 @@ func (e *Engine) group(i int) (from, to int) {
 
 // turnPage przechodzi między stronami; podstrony omija.
 func (e *Engine) turnPage(delta int) {
+	id := e.layout.Pages[e.page].ID
+	if n := e.subPages(e.page); n > 1 && e.plain() && e.shape.Rounds == 0 && !e.shape.Touch { // bez innych przycisków te same klawisze przechodzą po podstronach widoku
+		if at := wrap(e.subAt[id], 0, n) + delta; at >= 0 && at < n {
+			e.subAt[id], e.overlay = at, nil
+			e.touch()
+			return
+		}
+		delete(e.subAt, id)
+	}
 	var tops []int
 	for i, p := range e.layout.Pages {
 		if p.Parent == "" {
