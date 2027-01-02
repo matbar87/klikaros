@@ -182,7 +182,7 @@ func TestModels(t *testing.T) {
 		}
 		wg.Go(func() {
 			_, b, _ := fake(t, m.ID, config.Screen{})
-			if b.reset != 1 || !b.on || b.dir != 0x28 || len(b.mem) != m.Size.X*m.Size.Y {
+			if b.reset != 1 || !b.on || b.dir != 0x20 || len(b.mem) != m.Size.X*m.Size.Y {
 				t.Errorf("%s: %d %v %x %d", m.ID, b.reset, b.on, b.dir, len(b.mem))
 			}
 		})

@@ -55,7 +55,7 @@ It is a JSON file. This example describes a common 3.5 inch screen with an ILI94
 | `speed` | SPI clock in MHz, from 1 to 64; lower it if the picture breaks up |
 | `mode` | SPI mode, from 0 to 3; 0 without this field |
 | `registers` | `16` if the screen uses 74HC4040 and 74HC4094 shift registers, like most 3.5 inch screens, otherwise `8` |
-| `rgb` | `true` if red is swapped with blue |
+| `swap` | `true` if red is swapped with blue |
 | `mirror` | `true` if the picture is mirrored, as on ST7789 screens |
 | `pins.dc` | GPIO number of the DC line, also called RS |
 | `pins.reset` | GPIO of the RESET line; leave it out if the screen has none |

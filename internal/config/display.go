@@ -21,7 +21,7 @@ type Display struct {
 	Speed     float64  `json:"speed"`               // zegar SPI w MHz
 	Mode      int      `json:"mode,omitempty"`      // tryb SPI
 	Registers int      `json:"registers,omitempty"` // 8 albo 16 bitów
-	RGB       bool     `json:"rgb,omitempty"`       // czerwony na początku; zwykle jest na końcu
+	Swap      bool     `json:"swap,omitempty"`      // czerwony zamieniony z niebieskim względem ekranów z listy
 	Mirror    bool     `json:"mirror,omitempty"`    // sterownik liczy kolumny z drugiej strony, jak ST7789
 	Pins      Pins     `json:"pins"`
 	Init      []string `json:"init"` // „C0 23 10” to polecenie z danymi, a „wait 120” czeka tyle milisekund

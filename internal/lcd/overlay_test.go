@@ -64,7 +64,7 @@ func TestOverlay(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if d.Name != "mhs35" || d.Width != 480 || d.Height != 320 || d.Speed != 48 || d.Registers != 16 || d.RGB || d.Mirror ||
+	if d.Name != "mhs35" || d.Width != 480 || d.Height != 320 || d.Speed != 48 || d.Registers != 16 || d.Swap || d.Mirror ||
 		!slices.Equal(d.Pins.All(), []int{24, 25, 5, 22}) || strings.Join(d.Init, ";") != "B0 00;11;wait 200;3A 55;36 28;29" {
 		t.Errorf("%+v", d)
 	}
@@ -77,7 +77,7 @@ func TestOverlay(t *testing.T) {
 	}
 	// Ten sam układ bez własnych poleceń dostaje te ze sterownika jądra.
 	if d, err := Parse(blob([]prop{{"compatible", []byte("coś\x00ilitek,ili9341\x00")}, {"spi-max-frequency", u32(16e6)}, {"dc-gpios", u32(1, 24, 0)}}, []prop{{"compatible", []byte("ti,ads7846\x00")}, {"reg", u32(1)}, {"interrupts", u32(17, 2)}}), ""); err != nil ||
-		d.Width != 320 || !d.RGB || d.Pins.Reset != 0 || len(d.Init) != len(ili9341)+1 {
+		d.Width != 320 || !d.Swap || d.Pins.Reset != 0 || len(d.Init) != len(ili9341)+1 {
 		t.Errorf("%+v %v", d, err)
 	}
 	for name, b := range map[string][]byte{
@@ -163,7 +163,7 @@ func TestOwnScreen(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer l.Close()
-	if b.dir != 0x08 || !b.on { // stojący ST7789: bez odbić, tylko BGR
+	if b.dir != 0x00 || !b.on { // stojący ST7789: bez odbić
 		t.Errorf("kierunek %x", b.dir)
 	}
 	im := image.NewRGBA(image.Rect(0, 0, 240, 320))
@@ -171,5 +171,28 @@ func TestOwnScreen(t *testing.T) {
 	_ = l.Draw(im, []image.Rectangle{im.Rect})
 	if b.pixel(0, 0) != 0xF800 {
 		t.Error("róg jest gdzie indziej")
+	}
+}
+
+// Standardowe kolory są bez bitu BGR, tak jak sprawdzono na prawdziwym ekranie, a przełącznik je odwraca.
+func TestColours(t *testing.T) {
+	for _, x := range []struct {
+		own, swap bool
+		want      byte
+	}{{false, false, 0x20}, {false, true, 0x28}, {true, false, 0x28}, {true, true, 0x20}} {
+		d := &config.Display{Format: 1, Name: "x", Width: 320, Height: 240, Speed: 16, Swap: x.own, Pins: config.Pins{DC: 24, Touch: 17}, Init: []string{"11"}}
+		s := config.Screen{Kind: config.GPIO, Model: "ws32b", Own: d, Swap: x.swap}
+		m, err := of(&s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		b := newBoard(m)
+		l, err := start(m, s, b)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if l.Close(); b.dir != x.want {
+			t.Errorf("%+v: %x", x, b.dir)
+		}
 	}
 }

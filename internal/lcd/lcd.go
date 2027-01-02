@@ -96,7 +96,7 @@ func (l *Screen) setup() error {
 	if l.model.Mirror {
 		dir ^= mirror
 	}
-	if l.model.RGB == l.conf.Swap {
+	if l.model.Swap != l.conf.Swap { // bez tego bitu kolory są dobre na prawdziwym ekranie, choć nakładki mają pole bgr
 		dir |= bgr
 	}
 	if err := l.command(0x36, dir); err != nil {

@@ -2,7 +2,6 @@
 - The system also runs on the Raspberry Pi 1B, 1B+, 2B, 3B, 3B+ and 3A+. It is the same image as for the Zero. The Pi 1 and 2 have no Wi-Fi, so they need a network cable.
 - On the 3B+ and 3A+ the network list also shows 5 GHz Wi-Fi.
 - A GPIO screen that is not on the list can be turned on with the maker’s .dtbo file or your own description: System, Connected screens, “Not on the list?”. If a new model does not work, the previous screen returns after 2 minutes.
-- Waveshare GPIO screens had red and blue swapped. If the colours are wrong now, change them in System, Connected screens.
 - The image and updates are about 1 MB smaller.
 
 2.7.0

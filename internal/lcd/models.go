@@ -29,7 +29,7 @@ type Model struct {
 	IRQ    int  // linia „ktoś dotyka”; 0 = ta co zawsze
 	Light  int  // GPIO podświetlenia
 	Mode   int  // tryb SPI
-	RGB    bool // kolejność kolorów; wszystkie ekrany z listy mają BGR
+	Swap   bool // kolory odwrotnie niż w ekranach z listy
 	Mirror bool
 }
 
@@ -145,7 +145,7 @@ func of(s *config.Screen) (Model, error) {
 		return Model{}, err
 	}
 	m := Model{Name: d.Name, Size: image.Pt(d.Width, d.Height), DC: d.Pins.DC, RST: d.Pins.Reset, Buttons: d.Pins.Buttons, Speed: uint32(d.Speed * 1e6), Wide: d.Registers == 16,
-		IRQ: d.Pins.Touch, Light: d.Pins.Backlight, Mode: d.Mode, RGB: d.RGB, Mirror: d.Mirror, Touch: linear(3936, 227, 268, 3880)} // dotyk tylko w przybliżeniu, bo i tak trzeba go ustawić
+		IRQ: d.Pins.Touch, Light: d.Pins.Backlight, Mode: d.Mode, Swap: d.Swap, Mirror: d.Mirror, Touch: linear(3936, 227, 268, 3880)} // dotyk tylko w przybliżeniu, bo i tak trzeba go ustawić
 	if m.RST == 0 {
 		m.Init = []step{wait(c(0x01), 120*time.Millisecond)}
 	}

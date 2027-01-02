@@ -2,7 +2,6 @@
 - System działa też na Raspberry Pi 1B, 1B+, 2B, 3B, 3B+ i 3A+. To ten sam obraz co dla Zero. Pi 1 i 2 nie mają Wi-Fi, więc potrzebują kabla sieciowego.
 - Na 3B+ i 3A+ lista sieci pokazuje także Wi-Fi 5 GHz.
 - Ekran na GPIO, którego nie ma na liście, włączysz z pliku .dtbo od producenta albo z własnego opisu: System, Podpięte ekrany, „Nie ma go na liście?”. Gdy nowy model nie działa, po 2 minutach wraca poprzedni ekran.
-- Ekrany Waveshare na GPIO miały zamieniony czerwony z niebieskim. Jeśli kolory są teraz złe, zmień je w System, Podpięte ekrany.
 - Obraz i aktualizacje są mniejsze o około 1 MB.
 
 2.7.0

@@ -80,7 +80,7 @@ type Screen struct {
 	Grid     string      `json:"grid,omitempty"`
 	Turn     int         `json:"turn,omitempty"`  // obrót ekranu na GPIO: 0, 90, 180 albo 270
 	Touch    *[6]float64 `json:"touch,omitempty"` // z ustawiania dotyku
-	Swap     bool        `json:"flip,omitempty"`  // zamień czerwony z niebieskim; „swap” sprzed wersji 2.8 poprawiało złą kolejność, której już nie ma
+	Swap     bool        `json:"swap,omitempty"`  // zamień czerwony z niebieskim
 	Negative bool        `json:"negative,omitempty"`
 	Seen     bool        `json:"seen,omitempty"` // użytkownik potwierdził, że coś na nim widać
 	Was      *Screen     `json:"was,omitempty"`  // poprzedni, działający ekran; wróci, gdy nikt nie potwierdzi, że na nowym coś widać

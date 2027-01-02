@@ -176,7 +176,7 @@ func overlay(b []byte) (*config.Display, error) {
 				d.Mode |= 2
 			}
 			_, blue := n["bgr"] // jak w jądrze: liczy się samo pole, nie jego wartość
-			d.RGB = !blue
+			d.Swap = !blue
 			pin := func(n node, name string) int { return n.cell(name, 1) } // układ GPIO, numer, znaczniki
 			d.Pins = config.Pins{DC: pin(n, "dc-gpios"), Reset: pin(n, "reset-gpios"), Touch: pen.cell("interrupts", 0)}
 			if p := pin(pen, "pendown-gpio"); p > 0 {

@@ -55,7 +55,7 @@ To plik JSON. Ten przykład opisuje popularny ekran 3,5 cala z układem ILI9486:
 | `speed` | zegar SPI w MHz, od 1 do 64; gdy obraz się sypie, zmniejsz |
 | `mode` | tryb SPI, od 0 do 3; bez tego pola 0 |
 | `registers` | `16`, gdy ekran ma układ rejestrów 74HC4040 i 74HC4094 jak większość ekranów 3,5 cala, inaczej `8` |
-| `rgb` | `true`, gdy czerwony jest zamieniony z niebieskim |
+| `swap` | `true`, gdy czerwony jest zamieniony z niebieskim |
 | `mirror` | `true`, gdy obraz jest lustrzany; tak jest w ekranach ST7789 |
 | `pins.dc` | numer GPIO linii DC, nazywanej też RS |
 | `pins.reset` | GPIO linii RESET; pomiń, jeśli ekran jej nie ma |
