@@ -112,33 +112,33 @@ func scan(ctx context.Context, iface string) ([]Network, error) {
 		return nil, err
 	}
 	defer w.Close()
-	var last []Network
-	busy := true // wpa_supplicant może akurat szukać sam
-	for range 5 {
-		if busy {
-			a, err := w.cmd("SCAN")
-			if err != nil {
+	_, _ = w.cmd("ATTACH")
+	for range 2 {
+		// FAIL-BUSY znaczy, że wpa_supplicant właśnie szuka sam; jego wynik też wystarczy.
+		if _, err := w.cmd("SCAN"); err != nil {
+			return nil, err
+		}
+		// Połączona sieć jest na liście od razu, a na resztę trzeba poczekać. Karta z pasmem 5 GHz szuka dłużej.
+		for i := 0; i < 24 && !slices.ContainsFunc(w.log, func(l string) bool { return strings.Contains(l, "CTRL-EVENT-SCAN-RESULTS") }); i++ {
+			select {
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			case <-time.After(250 * time.Millisecond):
+			}
+			if _, err := w.cmd("PING"); err != nil { // przy okazji odbiera zdarzenia
 				return nil, err
 			}
-			busy = strings.HasPrefix(a, "FAIL")
 		}
-		select {
-		case <-ctx.Done():
-			return last, ctx.Err()
-		case <-time.After(2 * time.Second):
-		}
+		w.log = nil
 		s, err := w.cmd("SCAN_RESULTS")
 		if err != nil {
-			return last, err
+			return nil, err
 		}
-		if n := parseScan(s); len(n) >= len(last) {
-			last = n
-		}
-		if len(last) > 0 {
-			break
+		if n := parseScan(s); len(n) > 0 {
+			return n, nil
 		}
 	}
-	return last, nil
+	return nil, nil
 }
 
 // clientConf buduje ustawienia do połączenia z siecią domową. Nazwa jest zapisana szesnastkowo,

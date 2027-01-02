@@ -57,3 +57,17 @@ func TestUSB(t *testing.T) {
 		t.Errorf("%q", got)
 	}
 }
+
+// Wbudowane w Pi 3 koncentrator i karta sieciowa nie mogą uchodzić za nieznany panel.
+func TestDevices(t *testing.T) {
+	dir := t.TempDir()
+	for n, f := range map[string][3]string{"usb1": {"1d6b", "0002", "09"}, "1-1": {"0424", "9514", "09"}, "1-1.1": {"0424", "ec00", "ff"}, "1-1.2": {"0300", "3002", "00"}} {
+		_ = os.Mkdir(filepath.Join(dir, n), 0o700)
+		for i, k := range []string{"idVendor", "idProduct", "bDeviceClass"} {
+			_ = os.WriteFile(filepath.Join(dir, n, k), []byte(f[i]+"\n"), 0o600)
+		}
+	}
+	if d := devicesIn(dir, dir); len(d) != 1 || d[0] != "0300:3002" {
+		t.Errorf("%q", d)
+	}
+}

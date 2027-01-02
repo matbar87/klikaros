@@ -263,6 +263,7 @@ func (c *Client) Module(ctx context.Context, it Item) ([]byte, error) {
 type Boot struct {
 	Dir     string
 	Cmdline string // domyślnie /proc/cmdline
+	Board   string // opis płytki, domyślnie /proc/device-tree/compatible
 	Remount func(rw bool) error
 	Reboot  func(arg string) error
 
@@ -270,7 +271,7 @@ type Boot struct {
 }
 
 func NewBoot(dir string) *Boot {
-	return &Boot{Dir: dir, Cmdline: "/proc/cmdline",
+	return &Boot{Dir: dir, Cmdline: "/proc/cmdline", Board: "/proc/device-tree/compatible",
 		Remount: func(rw bool) error {
 			f := uintptr(syscall.MS_REMOUNT)
 			if !rw {
@@ -314,6 +315,11 @@ func (b *Boot) Previous() string {
 	r := b.Running()
 	if r == "" {
 		return ""
+	}
+	if c, _ := os.ReadFile(b.Board); strings.Contains(string(c), "raspberrypi,3-") {
+		if l, _ := filepath.Glob(filepath.Join(b.Dir, other(r), "bcm2710-rpi-3-*.dtb")); len(l) == 0 {
+			return "" // wersje sprzed 2.8.0 nie uruchomią się na Pi 3, a karta mogła wcześniej pracować w Zero
+		}
 	}
 	v, _ := os.ReadFile(filepath.Join(b.Dir, other(r), "version.txt"))
 	return strings.TrimSpace(string(v))

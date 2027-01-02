@@ -20,7 +20,7 @@ type Found struct {
 	MaxPower string // prąd deklarowany przez panel, np. „500mA”
 }
 
-// Devices opisuje podłączone urządzenia USB, bez koncentratorów wbudowanych w płytkę.
+// Devices opisuje podłączone urządzenia USB, bez koncentratorów i karty sieciowej wbudowanej w Pi 3.
 func Devices() []string { return devicesIn("/sys/bus/usb/devices", "/sys/class/hidraw") }
 
 func devicesIn(usb, hid string) []string {
@@ -31,8 +31,9 @@ func devicesIn(usb, hid string) []string {
 	}
 	dirs, _ := filepath.Glob(filepath.Join(usb, "*"))
 	for _, d := range dirs {
-		if v := read(d, "idVendor"); v != "" && v != "1d6b" {
-			out = append(out, strings.Join(strings.Fields(fmt.Sprintf("%s:%s %s %s %s", v, read(d, "idProduct"), read(d, "manufacturer"), read(d, "product"), read(d, "bMaxPower"))), " "))
+		v, p := read(d, "idVendor"), read(d, "idProduct")
+		if v != "" && v != "1d6b" && read(d, "bDeviceClass") != "09" && v+p != "0424ec00" && v+p != "04247800" {
+			out = append(out, strings.Join(strings.Fields(fmt.Sprintf("%s:%s %s %s %s", v, p, read(d, "manufacturer"), read(d, "product"), read(d, "bMaxPower"))), " "))
 		}
 	}
 	dirs, _ = filepath.Glob(filepath.Join(hid, "hidraw*"))

@@ -478,11 +478,13 @@ func (m *Manager) wired(ctx context.Context) {
 	type job struct {
 		stop context.CancelFunc
 		done <-chan struct{}
+		card string
 	}
-	cards, jobs := map[string]bool{}, map[string]job{}
+	cards, jobs := map[string]string{}, map[string]job{} // numer karty odróżnia nową od wyjętej, która miała tę samą nazwę
+	number := func(n string) string { b, _ := os.ReadFile("/sys/class/net/" + n + "/ifindex"); return string(b) }
 	for ; ctx.Err() == nil; wait(ctx, 3*time.Second) {
-		for n := range cards { // wyjęta karta może wrócić pod tą samą nazwą
-			if _, err := os.Stat("/sys/class/net/" + n); err != nil {
+		for n, was := range cards {
+			if number(n) != was {
 				log.Printf(lang.T("sieć: karta przewodowa %s zniknęła"), n)
 				delete(cards, n)
 			}
@@ -490,7 +492,7 @@ func (m *Manager) wired(ctx context.Context) {
 		list, _ := filepath.Glob("/sys/class/net/*")
 		for _, p := range list {
 			n := filepath.Base(p)
-			if n == "lo" || cards[n] {
+			if n == "lo" || cards[n] != "" {
 				continue
 			}
 			if _, err := os.Stat(p + "/phy80211"); err == nil {
@@ -499,7 +501,10 @@ func (m *Manager) wired(ctx context.Context) {
 			if _, err := os.Stat(p + "/device"); err != nil {
 				continue
 			}
-			cards[n] = true
+			if cards[n] = number(n); cards[n] == "" { // właśnie zniknęła
+				delete(cards, n)
+				continue
+			}
 			log.Printf(lang.T("sieć: karta przewodowa %s"), n)
 			if err := run("ip", "link", "set", n, "up"); err != nil {
 				log.Print(err)
@@ -513,7 +518,7 @@ func (m *Manager) wired(ctx context.Context) {
 				ended = true
 			default:
 			}
-			if ended || !cards[n] || strings.TrimSpace(string(b)) != "1" {
+			if ended || cards[n] == "" || cards[n] != j.card || strings.TrimSpace(string(b)) != "1" {
 				j.stop()
 				<-j.done
 				delete(jobs, n)
@@ -533,7 +538,7 @@ func (m *Manager) wired(ctx context.Context) {
 					log.Print(err)
 					continue
 				}
-				jobs[n] = job{stop, done}
+				jobs[n] = job{stop, done, cards[n]}
 			}
 			ip = cmp.Or(ip, ipv4(n))
 		}
