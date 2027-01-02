@@ -84,6 +84,10 @@ są w `internal/lcd/models.go`. Obraz idzie przez `/dev/spidev0.0`, a dotyk (XPT
 dopiero wtedy, gdy ekran jest dodany. SPI włącza `os/spi.py` w opisie sprzętu, więc `config.txt` na karcie się nie zmienia.
 Podświetlenia tych ekranów nie da się regulować, dlatego jasność przyciemnia sam obraz.
 
+Ekran spoza listy ma opis wgrany z pliku, zob. [Własny ekran](EKRANY.md). `internal/config/display.go` sprawdza w nim piny i polecenia,
+a `internal/lcd/overlay.go` zamienia na niego nakładki `.dtbo` sterownika fbtft. Opis jest w ustawieniach ekranu (`own`), więc trafia do kopii.
+Gdy użytkownik zmienia model ekranu, który działał, poprzedni czeka w polu `was` i wraca po 2 minutach bez potwierdzenia albo po restarcie.
+
 ## Kilka paneli
 
 Każdy ekran ma własny silnik (`core.Engine`), a wszystkie dzielą urządzenia. Dołączony panel nie uruchamia modułów: trzyma połączenie HTTP

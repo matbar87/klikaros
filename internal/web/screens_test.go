@@ -3,6 +3,7 @@ package web
 import (
 	"bytes"
 	"encoding/base64"
+	"encoding/json"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -84,6 +85,43 @@ func TestScreensAPI(t *testing.T) {
 	r.call(c, "PUT", screen, map[string]any{"model": "ws35a"}, 200)
 	if s := r.s.Cfg.Get().Screens[0]; s.Seen {
 		t.Error("po zmianie modelu znowu nie wiadomo, czy coś widać")
+	}
+
+	// Ekran z pliku: odczyt niczego nie włącza, a działający ekran czeka na potwierdzenie.
+	file := `{"klikarosScreen":1,"name":"Z Allegro","width":480,"height":320,"speed":16,"registers":16,"pins":{"dc":24,"reset":25,"touch":17,"buttons":[5]},"init":["11"]}`
+	r.call(c, "POST", "/api/screens/read?name=x.dtbo", "#!/bin/sh", 400)
+	if g := r.call(c, "POST", "/api/screens/read", json.RawMessage(strings.Replace(file, "24", "8", 1)), 400); !strings.Contains(g["error"].(string), "GPIO 8") {
+		t.Error(g)
+	}
+	disp := r.call(c, "POST", "/api/screens/read", json.RawMessage(file), 200)
+	if disp["name"] != "Z Allegro" || r.s.Cfg.Get().Screens[0].Own != nil {
+		t.Error("odczyt opisu", disp)
+	}
+	r.call(c, "PUT", screen, map[string]any{"seen": true, "swap": true}, 200)
+	r.call(c, "PUT", screen, map[string]any{"own": map[string]any{"klikarosScreen": 1}}, 400)
+	r.call(c, "PUT", screen, map[string]any{"own": disp}, 200)
+	first := func() map[string]any {
+		l := r.call(c, "GET", "/api/screens", nil, 200)["screens"].([]any)
+		return l[len(l)-1].(map[string]any)
+	}
+	if x := first(); x["trial"] != true || x["seen"] != false || x["swap"] != false || x["w"] != 480.0 || x["own"].(map[string]any)["name"] != "Z Allegro" || x["shape"].(map[string]any)["rounds"] != 1.0 {
+		t.Error("po wgraniu", x)
+	}
+	r.call(c, "POST", "/api/screen/back?screen="+id, nil, 200)
+	if x := first(); x["trial"] != nil || x["seen"] != true || x["swap"] != true || x["model"] != "ws35a" || x["own"] != nil {
+		t.Error("po powrocie", x)
+	}
+	r.call(c, "PUT", screen, map[string]any{"own": disp}, 200)
+	r.call(c, "PUT", screen, map[string]any{"seen": true}, 200)
+	if x := first(); x["trial"] != nil || x["own"] == nil {
+		t.Error("po potwierdzeniu", x)
+	}
+	if b, err := r.s.Backup.Export(); err != nil || !bytes.Contains(b, []byte("Z Allegro")) {
+		t.Error("brak opisu w kopii", err)
+	}
+	r.call(c, "PUT", screen, map[string]any{"model": "ws35a", "seen": true}, 200) // z powrotem z listy
+	if x := first(); x["own"] != nil || x["trial"] != nil {
+		t.Error("model z listy", x)
 	}
 
 	// Układ zapisuje się dla właściwego ekranu.

@@ -43,9 +43,9 @@ type Screen struct {
 
 // Open włącza ekran z ustawień.
 func Open(s config.Screen) (*Screen, error) {
-	m, ok := find(s.Model)
-	if !ok {
-		return nil, errors.New(lang.T("nie ma takiego ekranu"))
+	m, err := of(&s)
+	if err != nil {
+		return nil, err
 	}
 	w, err := connect(m)
 	if err != nil {
@@ -93,8 +93,11 @@ func (l *Screen) init() error {
 // setup ustawia kierunek i kolory, a potem czyści obraz.
 func (l *Screen) setup() error {
 	dir := madctl[l.conf.Turn/90%4]
-	if l.conf.Swap {
-		dir |= 0x08
+	if l.model.Mirror {
+		dir ^= mirror
+	}
+	if l.model.RGB == l.conf.Swap {
+		dir |= bgr
 	}
 	if err := l.command(0x36, dir); err != nil {
 		return err

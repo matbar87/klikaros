@@ -76,12 +76,14 @@ type Screen struct {
 	Kind     string      `json:"kind"`
 	Name     string      `json:"name"`
 	Model    string      `json:"model,omitempty"`
+	Own      *Display    `json:"own,omitempty"` // wgrany opis ekranu; zastępuje model z listy
 	Grid     string      `json:"grid,omitempty"`
 	Turn     int         `json:"turn,omitempty"`  // obrót ekranu na GPIO: 0, 90, 180 albo 270
 	Touch    *[6]float64 `json:"touch,omitempty"` // z ustawiania dotyku
-	Swap     bool        `json:"swap,omitempty"`  // zamień czerwony z niebieskim
+	Swap     bool        `json:"flip,omitempty"`  // zamień czerwony z niebieskim; „swap” sprzed wersji 2.8 poprawiało złą kolejność, której już nie ma
 	Negative bool        `json:"negative,omitempty"`
 	Seen     bool        `json:"seen,omitempty"` // użytkownik potwierdził, że coś na nim widać
+	Was      *Screen     `json:"was,omitempty"`  // poprzedni, działający ekran; wróci, gdy nikt nie potwierdzi, że na nowym coś widać
 	Logo     string      `json:"logo,omitempty"` // skrót własnego obrazu startowego na GPIO; "" = KlikarOS
 	Locked   bool        `json:"locked,omitempty"`
 	Panel    Panel       `json:"panel"`
@@ -96,6 +98,9 @@ func (s *Screen) Shape() Shape {
 		return Shape{Cols: 5, Rows: 3, Side: 3}
 	}
 	sh := Shape{Cols: 4, Rows: 3, Touch: true, Rounds: Models[s.Model]}
+	if s.Own != nil {
+		sh.Rounds = len(s.Own.Pins.Buttons)
+	}
 	if c, r, ok := strings.Cut(s.Grid, "x"); ok {
 		sh.Cols, _ = strconv.Atoi(c)
 		sh.Rows, _ = strconv.Atoi(r)
@@ -104,6 +109,43 @@ func (s *Screen) Shape() Shape {
 		sh.Cols, sh.Rows = 3, max(sh.Cols, 3) // komunikaty potrzebują trzech kolumn
 	}
 	return sh
+}
+
+// Choose zmienia model ekranu na GPIO: na ten z listy albo na wgrany opis. Działający ekran zapamiętuje w Was.
+func (s *Screen) Choose(model string, own *Display) {
+	if s.Seen && s.Was == nil {
+		was := *s
+		s.Was = &was
+	}
+	if own != nil {
+		model = Spare
+	}
+	s.Model, s.Own, s.Touch, s.Seen = model, own, nil, false
+	s.Swap, s.Negative = false, false
+}
+
+// Label to nazwa modelu do dziennika.
+func (s *Screen) Label() string {
+	if s.Own != nil {
+		return s.Own.Name
+	}
+	return s.Model
+}
+
+// Spare to model zapisywany obok wgranego opisu, żeby starsza wersja systemu, która opisów nie zna, przyjęła ustawienia.
+const Spare = "ws35a"
+
+// Revert przywraca poprzedni ekran. Układ zostaje, chyba że tamten ekran ma inny kształt.
+func (s *Screen) Revert() {
+	w := s.Was
+	if w == nil {
+		return
+	}
+	now := s.Shape()
+	s.Model, s.Own, s.Touch, s.Turn, s.Swap, s.Negative, s.Seen, s.Was = w.Model, w.Own, w.Touch, w.Turn, w.Swap, w.Negative, true, nil
+	if s.Shape() != now {
+		s.Grid, s.Layout = w.Grid, w.Layout
+	}
 }
 
 func (s *Screen) validate() error {
@@ -118,6 +160,16 @@ func (s *Screen) validate() error {
 	}
 	if !ok {
 		return errors.New(lang.T("nie ma takiego ekranu"))
+	}
+	if s.Own != nil {
+		if err := s.Own.Validate(); err != nil {
+			return err
+		}
+	}
+	if s.Was != nil {
+		if s.Was.Was = nil; s.Was.validate() != nil {
+			s.Was = nil
+		}
 	}
 	s.Name = strings.TrimSpace(s.Name)
 	if s.Name == "" || len([]rune(s.Name)) > 40 {

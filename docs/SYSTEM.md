@@ -84,6 +84,10 @@ are described in `internal/lcd/models.go`. The picture goes through `/dev/spidev
 load only when a screen has been added. `os/spi.py` turns SPI on in the hardware description, so `config.txt` on the card does not change.
 The backlight of these screens cannot be controlled, so brightness darkens the picture itself.
 
+A screen that is not on the list has a description uploaded from a file, see [Your own GPIO screen](SCREENS.md). `internal/config/display.go` checks
+its pins and commands, and `internal/lcd/overlay.go` turns `.dtbo` overlays of the fbtft driver into it. The description is kept in the screen's settings (`own`), so backups include it.
+When the user changes the model of a screen that worked, the previous one waits in the `was` field and returns after 2 minutes without confirmation or after a restart.
+
 ## Several panels
 
 Every screen has its own engine (`core.Engine`) and they all share the devices. A joined panel does not run modules: it keeps an HTTP connection

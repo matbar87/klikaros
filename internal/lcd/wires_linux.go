@@ -95,6 +95,7 @@ type pi struct {
 	lcd, touch *os.File
 	out, in    *os.File
 	chunk      int
+	rst        bool    // ekran ma linię RESET
 	dc         int     // ostatni stan linii DC; -1 na początku
 	tx, rx     [6]byte // bufory dla jądra; nie mogą leżeć na stosie
 }
@@ -142,10 +143,10 @@ func connect(m Model) (wires, error) {
 		}
 	}
 	var err error
-	if p.lcd, err = spi("/dev/spidev0.0", m.Speed); err != nil {
+	if p.lcd, err = spi("/dev/spidev0.0", m.Speed, m.Mode); err != nil {
 		return nil, err
 	}
-	if p.touch, err = spi("/dev/spidev0.1", 2e6); err != nil {
+	if p.touch, err = spi("/dev/spidev0.1", 2e6, 0); err != nil {
 		return nil, err
 	}
 	chip, err := os.OpenFile("/dev/gpiochip0", os.O_RDWR, 0)
@@ -153,22 +154,38 @@ func connect(m Model) (wires, error) {
 		return nil, err
 	}
 	defer chip.Close()
-	if p.out, err = lines(chip, lineOutput, m.DC, m.RST); err != nil {
+	out := []int{m.DC}
+	if p.rst = m.RST > 0; p.rst {
+		out = append(out, m.RST)
+	}
+	if m.Light > 0 {
+		out = append(out, m.Light)
+	}
+	if p.out, err = lines(chip, lineOutput, out...); err != nil {
 		return nil, err
 	}
-	if p.in, err = lines(chip, lineInput|lineRising|lineFalling|linePullUp, append([]int{irq}, m.Buttons...)...); err != nil {
+	if m.Light > 0 {
+		if err := p.set(len(out)-1, true); err != nil {
+			return nil, err
+		}
+	}
+	pen := irq
+	if m.IRQ > 0 {
+		pen = m.IRQ
+	}
+	if p.in, err = lines(chip, lineInput|lineRising|lineFalling|linePullUp, append([]int{pen}, m.Buttons...)...); err != nil {
 		return nil, err
 	}
 	ok = true
 	return p, nil
 }
 
-func spi(path string, speed uint32) (*os.File, error) {
+func spi(path string, speed uint32, spiMode int) (*os.File, error) {
 	f, err := os.OpenFile(path, os.O_RDWR, 0)
 	if err != nil {
 		return nil, err
 	}
-	mode := uint8(0)
+	mode := uint8(spiMode)
 	err = control(f, func(fd uintptr) error {
 		return errors.Join(ioctl(fd, 1, 'k', 1, unsafe.Pointer(&mode), 1), ioctl(fd, 1, 'k', 4, unsafe.Pointer(&speed), 4))
 	})
@@ -193,7 +210,12 @@ func (p *pi) get(bit int) (bool, error) { // wszystkie wejścia są aktywne w st
 	return err == nil && v.bits&v.mask == 0, err
 }
 
-func (p *pi) Reset(on bool) error        { return p.set(1, !on) }
+func (p *pi) Reset(on bool) error {
+	if !p.rst {
+		return nil
+	}
+	return p.set(1, !on)
+}
 func (p *pi) Touched() (bool, error)     { return p.get(0) }
 func (p *pi) Button(i int) (bool, error) { return p.get(1 + i) }
 

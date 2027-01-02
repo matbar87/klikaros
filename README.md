@@ -52,6 +52,7 @@ There is one image for all models.
 | **Waveshare 3.2″ RPi LCD (B)** (GPIO) | 320 × 240 touch screen and 3 buttons | only in simulation |
 | **Waveshare 3.5″ RPi LCD (A), (B), (B) Rev 2.0, (C)** (GPIO) | 480 × 320 touch screen | only in simulation |
 | **Waveshare 4″ RPi LCD (A), (C)** (GPIO) | 480 × 320 touch screen | only in simulation |
+| **Other SPI screens with XPT2046 touch** (GPIO) | you upload the maker's `.dtbo` file or [your own description](docs/SCREENS.md) | only in simulation |
 
 You divide a touch screen into 6, 12 or 15 keys. Waveshare HDMI screens are not supported.
 
@@ -113,6 +114,7 @@ If you only have a GPIO screen, there is nowhere to show the code and password, 
 1. Connect the phone to the `KlikarOS-Setup` network with the password `12345678` and enter your Wi-Fi details. You can use the `wifi.txt` file or a network cable instead.
 2. Open `http://klikaros.local`, enter `12345678` instead of the code and set your own password.
 3. In the *System* tab press *Add a GPIO screen* and choose the model. Its name is printed on the board at the back of the screen.
+   If it is not on the list, [upload its description from a file](docs/SCREENS.md).
    If you see nothing, choose another model. If the picture is sideways, change the rotation.
 4. If a different key responds than the one you touch, press *Set up touch* and touch the four crosses one after another.
 

@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"errors"
+	"io"
 	"log"
 	"net/http"
 	"slices"
@@ -18,24 +19,26 @@ import (
 
 // screenInfo opisuje ekran w konfiguratorze.
 type screenInfo struct {
-	ID       string       `json:"id"`
-	Kind     string       `json:"kind"`
-	Name     string       `json:"name"`
-	Model    string       `json:"model,omitempty"`
-	Grid     string       `json:"grid,omitempty"`
-	Turn     int          `json:"turn"`
-	Swap     bool         `json:"swap"`
-	Negative bool         `json:"negative"`
-	Seen     bool         `json:"seen"`
-	On       bool         `json:"on"` // podłączony; ekran na GPIO tylko włączony, bo sam się nie zgłasza
-	Error    string       `json:"error,omitempty"`
-	Touching bool         `json:"touching,omitempty"`
-	Tuned    bool         `json:"tuned"` // dotyk był ustawiany
-	TouchErr string       `json:"touchError,omitempty"`
-	Shape    config.Shape `json:"shape"`
-	Logo     string       `json:"logo,omitempty"` // własny obraz startowy
-	W        int          `json:"w,omitempty"`    // wielkość obrazu na GPIO
-	H        int          `json:"h,omitempty"`
+	ID       string          `json:"id"`
+	Kind     string          `json:"kind"`
+	Name     string          `json:"name"`
+	Model    string          `json:"model,omitempty"`
+	Own      *config.Display `json:"own,omitempty"`   // wgrany opis, zamiast modelu z listy
+	Trial    bool            `json:"trial,omitempty"` // bez potwierdzenia wróci poprzedni ekran
+	Grid     string          `json:"grid,omitempty"`
+	Turn     int             `json:"turn"`
+	Swap     bool            `json:"swap"`
+	Negative bool            `json:"negative"`
+	Seen     bool            `json:"seen"`
+	On       bool            `json:"on"` // podłączony; ekran na GPIO tylko włączony, bo sam się nie zgłasza
+	Error    string          `json:"error,omitempty"`
+	Touching bool            `json:"touching,omitempty"`
+	Tuned    bool            `json:"tuned"` // dotyk był ustawiany
+	TouchErr string          `json:"touchError,omitempty"`
+	Shape    config.Shape    `json:"shape"`
+	Logo     string          `json:"logo,omitempty"` // własny obraz startowy
+	W        int             `json:"w,omitempty"`    // wielkość obrazu na GPIO
+	H        int             `json:"h,omitempty"`
 }
 
 // screens wymienia ekrany. Panelu AKP03E, którego nigdy nie było, nie ma na liście, gdy jest coś innego.
@@ -47,11 +50,11 @@ func (s *Server) screens(c *config.Config) []screenInfo {
 	}
 	for i := range c.Screens {
 		x := &c.Screens[i]
-		size := lcd.Size(x.Model)
+		size := lcd.Size(x)
 		if x.Turn%180 != 0 {
 			size.X, size.Y = size.Y, size.X
 		}
-		out = append(out, screenInfo{x.ID, x.Kind, x.Name, x.Model, x.Grid, x.Turn, x.Swap, x.Negative, x.Seen || x.Kind != config.GPIO, on(x.ID),
+		out = append(out, screenInfo{x.ID, x.Kind, x.Name, x.Model, x.Own, x.Was != nil, x.Grid, x.Turn, x.Swap, x.Negative, x.Seen || x.Kind != config.GPIO, on(x.ID),
 			s.Screens.Error(x.ID), s.Screens.Touching(x.ID), x.Touch != nil, s.Screens.TouchError(x.ID), x.Shape(), x.Logo, size.X, size.Y})
 	}
 	return out
@@ -150,13 +153,16 @@ func (s *Server) more(get, post func(string, api), m *http.ServeMux) {
 		Name, Model, Grid, From *string
 		Turn                    *int
 		Swap, Negative, Seen    *bool
+		Own                     *config.Display
 	}
 	set := func(x *config.Screen, q form) {
 		if q.Name != nil {
 			x.Name = *q.Name
 		}
-		if q.Model != nil && *q.Model != x.Model {
-			x.Model, x.Touch, x.Seen = *q.Model, nil, false
+		if q.Own != nil {
+			x.Choose("", q.Own)
+		} else if q.Model != nil && (*q.Model != x.Model || x.Own != nil) {
+			x.Choose(*q.Model, nil)
 		}
 		if q.Grid != nil {
 			x.Grid = *q.Grid
@@ -171,7 +177,9 @@ func (s *Server) more(get, post func(string, api), m *http.ServeMux) {
 			x.Negative = *q.Negative
 		}
 		if q.Seen != nil {
-			x.Seen = *q.Seen
+			if x.Seen = *q.Seen; x.Seen {
+				x.Was = nil
+			}
 		}
 	}
 	post("/api/screens", func(r *http.Request) (any, error) {
@@ -211,6 +219,9 @@ func (s *Server) more(get, post func(string, api), m *http.ServeMux) {
 		if err := body(r, &q); err != nil {
 			return nil, err
 		}
+		if q.Own != nil || q.Model != nil {
+			s.Screens.Try(r.URL.Query().Get("screen"))
+		}
 		return nil, one(r, func(_ *config.Config, x *config.Screen) error {
 			was := x.Shape()
 			set(x, q)
@@ -232,6 +243,16 @@ func (s *Server) more(get, post func(string, api), m *http.ServeMux) {
 			return nil
 		})
 	}))
+	post("/api/screens/read", func(r *http.Request) (any, error) { // czyta plik z opisem ekranu, ale jeszcze nic nie włącza
+		b, err := io.ReadAll(io.LimitReader(r.Body, 1<<20))
+		if err != nil {
+			return nil, err
+		}
+		return lcd.Parse(b, r.URL.Query().Get("name"))
+	})
+	post("/api/screen/back", func(r *http.Request) (any, error) {
+		return nil, one(r, func(_ *config.Config, x *config.Screen) error { x.Revert(); return nil })
+	})
 	post("/api/screen/touch", func(r *http.Request) (any, error) {
 		return nil, s.Screens.StartTouch(r.URL.Query().Get("screen"))
 	})

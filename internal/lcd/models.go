@@ -5,10 +5,12 @@
 package lcd
 
 import (
+	"errors"
 	"image"
 	"time"
 
 	"github.com/matbar87/klikaros/internal/config"
+	"github.com/matbar87/klikaros/internal/lang"
 )
 
 // Model to ekran z listy.
@@ -22,6 +24,13 @@ type Model struct {
 	Wide    bool        // rejestry po 16 bitów
 	Init    []step
 	Touch   [6]float64 // fabryczne położenie dotyku, zob. apply
+
+	// Tylko w ekranach z wgranego opisu.
+	IRQ    int  // linia „ktoś dotyka”; 0 = ta co zawsze
+	Light  int  // GPIO podświetlenia
+	Mode   int  // tryb SPI
+	RGB    bool // kolejność kolorów; wszystkie ekrany z listy mają BGR
+	Mirror bool
 }
 
 // step to polecenie startowe, po którym trzeba chwilę poczekać.
@@ -31,10 +40,15 @@ type step struct {
 	wait time.Duration
 }
 
-const irq = 17 // linia „ktoś dotyka”, ta sama we wszystkich modelach
+const irq = 17 // linia „ktoś dotyka”, ta sama we wszystkich modelach z listy
 
-// madctl ustawia kierunek obrazu dla obrotu 0, 90, 180 i 270 stopni.
+// madctl ustawia kierunek obrazu dla obrotu 0, 90, 180 i 270 stopni, a bit bgr kolejność kolorów.
 var madctl = [4]byte{0x20, 0x40, 0xE0, 0x80}
+
+const (
+	bgr    = 0x08
+	mirror = 0x40
+)
 
 func c(cmd byte, data ...byte) step { return step{cmd, data, 0} }
 
@@ -114,8 +128,32 @@ func find(id string) (Model, bool) {
 	return Model{}, false
 }
 
-// Supports mówi, czy ekran z ustawień jest na liście.
-func Supports(s *config.Screen) bool { _, ok := find(s.Model); return ok && s.Kind == config.GPIO }
+// of zwraca model ekranu z ustawień: z listy albo z wgranego opisu.
+func of(s *config.Screen) (Model, error) {
+	d := s.Own
+	if d == nil {
+		if m, ok := find(s.Model); ok {
+			return m, nil
+		}
+		return Model{}, errors.New(lang.T("nie ma takiego ekranu"))
+	}
+	if err := d.Validate(); err != nil {
+		return Model{}, err
+	}
+	steps, err := d.Steps()
+	if err != nil {
+		return Model{}, err
+	}
+	m := Model{Name: d.Name, Size: image.Pt(d.Width, d.Height), DC: d.Pins.DC, RST: d.Pins.Reset, Buttons: d.Pins.Buttons, Speed: uint32(d.Speed * 1e6), Wide: d.Registers == 16,
+		IRQ: d.Pins.Touch, Light: d.Pins.Backlight, Mode: d.Mode, RGB: d.RGB, Mirror: d.Mirror, Touch: linear(3936, 227, 268, 3880)} // dotyk tylko w przybliżeniu, bo i tak trzeba go ustawić
+	if m.RST == 0 {
+		m.Init = []step{wait(c(0x01), 120*time.Millisecond)}
+	}
+	for _, x := range steps {
+		m.Init = append(m.Init, step{x.Cmd, x.Data, x.Wait})
+	}
+	return m, nil
+}
 
-// Size zwraca wielkość obrazu modelu, gdy ekran leży; zero dla nieznanego.
-func Size(model string) image.Point { m, _ := find(model); return m.Size }
+// Size zwraca wielkość obrazu, gdy ekran leży; zero dla nieznanego.
+func Size(s *config.Screen) image.Point { m, _ := of(s); return m.Size }

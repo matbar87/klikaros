@@ -52,6 +52,7 @@ Obraz jest jeden dla wszystkich modeli.
 | **Waveshare 3.2″ RPi LCD (B)** (GPIO) | ekran dotykowy 320 × 240 i 3 przyciski | tylko w symulacji |
 | **Waveshare 3.5″ RPi LCD (A), (B), (B) Rev 2.0, (C)** (GPIO) | ekran dotykowy 480 × 320 | tylko w symulacji |
 | **Waveshare 4″ RPi LCD (A), (C)** (GPIO) | ekran dotykowy 480 × 320 | tylko w symulacji |
+| **Inne ekrany SPI z dotykiem XPT2046** (GPIO) | wgrywasz plik `.dtbo` od producenta albo [własny opis](docs/pl/EKRANY.md) | tylko w symulacji |
 
 Ekran dotykowy dzielisz na 6, 12 albo 15 klawiszy. Ekrany Waveshare na HDMI nie są obsługiwane.
 
@@ -114,6 +115,7 @@ Gdy masz tylko ekran na GPIO, kodu i hasła nie ma gdzie pokazać, ale wszystko 
 1. Połącz telefon z siecią `KlikarOS-Setup` hasłem `12345678` i podaj swoje Wi-Fi. Zamiast tego możesz użyć pliku `wifi.txt` albo kabla sieciowego.
 2. Otwórz `http://klikaros.local`, zamiast kodu wpisz `12345678` i ustaw własne hasło.
 3. W zakładce *System* naciśnij *Dodaj ekran na GPIO* i wybierz model. Jego nazwa jest na płytce z tyłu ekranu.
+   Gdy nie ma go na liście, [wgraj jego opis z pliku](docs/pl/EKRANY.md).
    Jeśli nic nie widać, wybierz inny model. Jeśli obraz jest bokiem, zmień obrót.
 4. Jeśli działa nie ten klawisz, którego dotykasz, naciśnij *Ustaw dotyk* i dotknij po kolei czterech krzyżyków.
 

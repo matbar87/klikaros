@@ -368,3 +368,61 @@ func TestHung(t *testing.T) {
 		}
 	}
 }
+
+// Działający ekran wraca, gdy nikt nie potwierdzi, że na nowym coś widać, także po restarcie.
+func TestTrial(t *testing.T) {
+	cfg, err := config.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := New(cfg, core.New(cfg))
+	m.find = func() ([]panel.Found, error) { return nil, nil }
+	m.gpio = func(config.Screen) (touchable, error) { return nil, errors.New("brak SPI") }
+	s := config.Screen{Kind: config.GPIO, Name: "Biurko", Model: "ws32b", Grid: "4x3", Seen: true, Turn: 180}
+	if err := m.Add(&s, ""); err != nil {
+		t.Fatal(err)
+	}
+	own := &config.Display{Format: 1, Name: "Nowy", Width: 480, Height: 320, Speed: 16, Pins: config.Pins{DC: 24, Touch: 17}, Init: []string{"11"}}
+	choose := func(model string, own *config.Display) {
+		t.Helper()
+		if err := cfg.Update(func(c *config.Config) error {
+			x := &c.Screens[0]
+			was := x.Shape()
+			x.Choose(model, own)
+			x.Layout = x.Layout.Adapt(was, x.Shape())
+			x.Layout.Pages[0].Name = "W trakcie"
+			return nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	get := func() config.Screen { return cfg.Get().Screens[0] }
+	m.Try(s.ID)
+	choose("", own)
+	choose("ws35a", nil) // kolejna próba nie zmienia tego, do czego się wraca
+	choose("", own)
+	m.check()
+	if g := get(); g.Own == nil || g.Was == nil || g.Was.Was != nil || g.Was.Model != "ws32b" {
+		t.Fatalf("za wcześnie: %+v", g)
+	}
+	m.trial[s.ID] = time.Now().Add(-time.Second)
+	m.touch = s.ID // ktoś właśnie dotyka krzyżyków
+	if m.check(); get().Own == nil {
+		t.Error("wrócił w trakcie ustawiania dotyku")
+	}
+	m.touch = ""
+	if m.check(); get().Was != nil {
+		t.Error("nie wrócił")
+	}
+	if g := get(); g.Model != "ws32b" || g.Own != nil || !g.Seen || g.Turn != 180 || g.Layout.Pages[0].Name == "W trakcie" {
+		t.Errorf("wrócił inny ekran: %+v", g)
+	}
+	// Model z tą samą liczbą przycisków zachowuje zmiany układu. Po restarcie nikt nie odlicza.
+	own.Pins.Buttons = []int{18, 23, 5}
+	m.Try(s.ID)
+	choose("", own)
+	m.trial = nil
+	if m.check(); get().Own != nil || get().Layout.Pages[0].Name != "W trakcie" {
+		t.Error("po restarcie")
+	}
+}

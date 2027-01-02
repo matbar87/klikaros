@@ -1769,7 +1769,21 @@ function statsCard(seen) {
 // Ekranu na GPIO nie da się wykryć, więc model wybiera się z listy, a zmiany widać na nim po chwili.
 function screensCard() {
   const box = h('section.card', null, h('p.dim', null, tr('Panel USB pojawia się tu sam. Ekran na złączu GPIO trzeba wybrać z listy, bo nie potrafi się przedstawić.'))), body = h('div.col');
-  box.append(body);
+  const file = h('input', { type: 'file', hidden: true, 'aria-label': tr('Plik z opisem ekranu'), onchange: async () => {
+    const f = file.files[0]; file.value = '';
+    if (f) try { await chosen(await api('POST', 'screens/read?name=' + encodeURIComponent(f.name), f)); } catch (e) { toast(e.message, true); }
+  } });
+  box.append(body, file);
+  let chosen; // co zrobić z wczytanym opisem
+  const pinList = o => [o.pins.dc, o.pins.reset, o.pins.touch, o.pins.backlight].concat(o.pins.buttons || []).filter(Boolean).sort((a, b) => a - b).join(', ');
+  const pinText = o => tr`Ten ekran używa GPIO ${pinList(o)} oraz 7–11. Nic innego na złączu nie może ich używać.`;
+  const own = o => ['own', `${o.name}, ${o.width} × ${o.height}`];
+  // Ekran spoza listy włącza się z pliku.
+  const fromFile = (mine, use) => more(mine ? tr('Opis tego ekranu') : tr('Nie ma go na liście?'), h('p.hint', null, tr('Wgraj plik .dtbo albo .dtb od producenta ekranu lub własny opis w pliku .json. Ekran musi mieć dotyk na układzie XPT2046 albo ADS7846. '),
+    h('a', { href: cfg.source + '/blob/main/docs/' + (cfg.lang === 'pl' ? 'pl/EKRANY.md' : 'SCREENS.md'), target: '_blank', rel: 'noopener' }, tr('Jak przygotować opis'))),
+  mine && h('p.hint', null, pinText(mine)),
+  h('div.row', null, h('button.btn.small', { type: 'button', onclick: () => { chosen = use; file.click(); } }, mine ? tr('Wgraj inny plik') : tr('Wgraj plik')),
+    mine && h('a.btn.small', { href: 'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(mine, null, 1)), download: mine.name.replace(/[^\p{L}\p{N}]+/gu, '-') + '.json', style: 'display:flex;align-items:center;text-decoration:none;color:inherit' }, tr('Zapisz opis do pliku'))));
   let data, drawn = '', adding = false, polling;
   const load = async () => {
     data = await api('GET', 'screens');
@@ -1790,11 +1804,13 @@ function screensCard() {
     const others = cfg.screens.filter(y => y.id !== x.id).map(y => ['s' + y.id, y.name]), from = cfg.home.main ? [['m', tr('panel główny')]] : [];
     return h('div.entry', null, h('div.row.between', { style: 'flex-wrap:nowrap;align-items:flex-start' }, h('div.grow', null, h('h3', null, x.name), h('p.dim', null, about)), tag),
       x.error && h('p.err', null, cap(x.error)),
-      gpio && x.on && !x.seen && h('div.locked', null, h('span', null, tr('Czy na tym ekranie widać klawisze? Jeśli nie, wybierz inny model.')), act(tr('Widzę obraz'), 'small', () => change(x, { seen: true }))),
-      gpio && [field(tr('Model'), select(models(), x.model, quiet(v => change(x, { model: v }))), tr('Napis jest na płytce z tyłu ekranu.')),
+      gpio && !x.seen && (x.on || x.trial) && h('div.locked', null, h('span', null, x.trial ? tr('Czy na tym ekranie widać klawisze? Jeśli nie potwierdzisz w ciągu 2 minut, wróci poprzedni ekran.') : tr('Czy na tym ekranie widać klawisze? Jeśli nie, wybierz inny model.')),
+        x.on && act(tr('Widzę obraz'), 'small', () => change(x, { seen: true })), x.trial && act(tr('Wróć do poprzedniego'), 'small', async () => { await api('POST', 'screen/back?screen=' + x.id, {}); await load(); })),
+      gpio && [field(tr('Model'), select((x.own ? [own(x.own)] : []).concat(models()), x.own ? 'own' : x.model, quiet(v => v !== 'own' && change(x, { model: v }))), tr('Napis jest na płytce z tyłu ekranu.')),
+        fromFile(x.own, o => confirm(tr`Włączyć ekran ${o.name}?` + '\n\n' + pinText(o)) && change(x, { own: o })),
         field(tr('Klawisze na ekranie'), select(grids(), x.grid, quiet(v => change(x, { grid: v }))), x.turn % 180 ? tr('Na stojącym ekranie klawisze układają się po trzy w rzędzie.') : ''),
         field(tr('Obrót obrazu'), select([[0, tr('Bez obrotu')], [90, '90°'], [180, '180°'], [270, '270°']], x.turn, quiet(v => change(x, { turn: +v }))), tr('Wybierz ten, przy którym obraz jest prosto.')),
-        x.touching ? h('p', { role: 'status' }, h('b', null, tr('Dotknij po kolei czterech krzyżyków na ekranie.'))) : h('div.f', null, act(tr('Ustaw dotyk'), 'small', async () => { await api('POST', 'screen/touch?screen=' + x.id, {}); await load(); }, { disabled: !x.on }), h('small', null, tr('Gdy działa nie ten klawisz, którego dotykasz. Na ekranie pojawią się 4 krzyżyki.'))),
+        x.touching ? h('p', { role: 'status' }, h('b', null, tr('Dotknij po kolei czterech krzyżyków na ekranie.'))) : h('div.f', null, act(tr('Ustaw dotyk'), 'small', async () => { await api('POST', 'screen/touch?screen=' + x.id, {}); await load(); }, { disabled: !x.on }), h('small', null, x.own && !x.tuned ? tr('Zrób to, gdy już widać obraz. Na ekranie pojawią się 4 krzyżyki.') : tr('Gdy działa nie ten klawisz, którego dotykasz. Na ekranie pojawią się 4 krzyżyki.'))),
         x.touchError && h('p.err', null, cap(x.touchError)),
         more(tr('Gdy kolory są złe'), h('label.check', null, h('input', { type: 'checkbox', checked: x.swap, onchange: quiet(e => change(x, { swap: e.target.checked })) }), tr('Zamień czerwony z niebieskim')),
           h('label.check', null, h('input', { type: 'checkbox', checked: x.negative, onchange: quiet(e => change(x, { negative: e.target.checked })) }), tr('Odwróć kolory')))],
@@ -1807,14 +1823,15 @@ function screensCard() {
         toast(tr('Układ skopiowany')); await loadConfig(); draw();
       }))));
   };
+  let fresh; // opis wczytany dla nowego ekranu
   const add = () => {
-    const model = select(models(), data.models[0].id), grid = select(grids(), data.grids[0]), used = cfg.screens.find(x => x.id === screen), from = select([['1', tr`Dopasowany z ekranu ${used.name}`], ['', tr('Pusty')]], '1');
-    return h('div.entry', null, h('h3', null, tr('Nowy ekran na GPIO')), h('p.hint', null, tr('Podłączaj ekran tylko przy wyłączonym zasilaniu.')), field(tr('Model'), model, tr('Napis jest na płytce z tyłu ekranu.')), field(tr('Klawisze na ekranie'), grid), field(tr('Układ na początek'), from),
-      h('div.row', null, act(tr('Włącz ekran'), 'main', async () => { adding = false; await api('POST', 'screens', { model: model.value, grid: grid.value, from: from.value ? screen : '-' }); await load(); }), h('button.btn', { type: 'button', onclick: () => { adding = false; fill(true); } }, tr('Anuluj'))));
+    const model = select((fresh ? [own(fresh)] : []).concat(models()), fresh ? 'own' : data.models[0].id), grid = select(grids(), data.grids[0]), used = cfg.screens.find(x => x.id === screen), from = select([['1', tr`Dopasowany z ekranu ${used.name}`], ['', tr('Pusty')]], '1');
+    return h('div.entry', null, h('h3', null, tr('Nowy ekran na GPIO')), h('p.hint', null, tr('Podłączaj ekran tylko przy wyłączonym zasilaniu.')), field(tr('Model'), model, tr('Napis jest na płytce z tyłu ekranu.')), fromFile(fresh, o => { fresh = o; fill(true); }), field(tr('Klawisze na ekranie'), grid), field(tr('Układ na początek'), from),
+      h('div.row', null, act(tr('Włącz ekran'), 'main', async () => { await api('POST', 'screens', { ...(model.value === 'own' ? { own: fresh } : { model: model.value }), grid: grid.value, from: from.value ? screen : '-' }); adding = false; fresh = undefined; await load(); }), h('button.btn', { type: 'button', onclick: () => { adding = false; fresh = undefined; fill(true); } }, tr('Anuluj'))));
   };
   const fill = force => {
     clearTimeout(polling);
-    if (data.screens.some(x => x.touching || x.kind === 'gpio' && !x.on)) polling = setTimeout(() => box.isConnected && load().catch(() => {}), 1500);
+    if (data.screens.some(x => x.touching || x.trial || x.kind === 'gpio' && !x.on)) polling = setTimeout(() => box.isConnected && load().catch(() => {}), 1500);
     const key = JSON.stringify(data) + adding;
     if (!force && (key === drawn || body.contains(document.activeElement) && document.activeElement.matches('select:focus-visible'))) return;
     const open = [...body.querySelectorAll('details')].map(d => d.open);

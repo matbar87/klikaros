@@ -151,13 +151,17 @@ func (b *board) touchAt(m Model, p point) {
 	})
 }
 
+func newBoard(m Model) *board {
+	return &board{wide: m.Wide, native: image.Pt(m.Size.Y, m.Size.X), mem: map[image.Point]uint16{}, wake: make(chan struct{}, 1), stop: make(chan struct{})}
+}
+
 func fake(t *testing.T, id string, s config.Screen) (*Screen, *board, Model) {
 	t.Helper()
 	m, ok := find(id)
 	if !ok {
 		t.Fatal(id)
 	}
-	b := &board{wide: m.Wide, native: image.Pt(m.Size.Y, m.Size.X), mem: map[image.Point]uint16{}, wake: make(chan struct{}, 1), stop: make(chan struct{})}
+	b := newBoard(m)
 	s.Kind, s.Model = config.GPIO, id
 	l, err := start(m, s, b)
 	if err != nil {
@@ -178,7 +182,7 @@ func TestModels(t *testing.T) {
 		}
 		wg.Go(func() {
 			_, b, _ := fake(t, m.ID, config.Screen{})
-			if b.reset != 1 || !b.on || b.dir != 0x20 || len(b.mem) != m.Size.X*m.Size.Y {
+			if b.reset != 1 || !b.on || b.dir != 0x28 || len(b.mem) != m.Size.X*m.Size.Y {
 				t.Errorf("%s: %d %v %x %d", m.ID, b.reset, b.on, b.dir, len(b.mem))
 			}
 		})

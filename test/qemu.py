@@ -394,6 +394,8 @@ def gpio():
     except SystemExit: print(one(), p.api("GET", "/api/log", raw=True).decode()[-800:]); raise
     assert not one().get("error") and len(p.api("GET", "/api/config?screen=" + i)["layout"]["pages"][0]["keys"]) == 12
     p.api("PUT", "/api/screen?screen=" + i, {"model": "ws32b", "turn": 90, "seen": True}); p.wait("po zmianie modelu", lambda: one()["on"], 25); time.sleep(3)
+    own = p.api("POST", "/api/screens/read", {"klikarosScreen": 1, "name": "Z pliku", "width": 320, "height": 240, "speed": 20, "pins": {"dc": 25, "touch": 5, "backlight": 18, "buttons": [6]}, "init": ["C0 23", "3A 55"]})
+    p.api("PUT", "/api/screen?screen=" + i, {"own": own}); time.sleep(2); p.wait("ekran z pliku", lambda: one()["on"] and one()["trial"] and "Z pliku" in p.api("GET", "/api/log", raw=True).decode(), 25); assert not one().get("error"), one(); time.sleep(3)
     p.off(); p.boot(); p.up(); p.api("POST", "/api/login", {"password": "haslo-testowe"}); p.wait("ekran po restarcie", lambda: one()["on"], 30); x = one(); assert x["model"] == "ws32b" and x["turn"] == 90 and not x.get("error"), x
 
 

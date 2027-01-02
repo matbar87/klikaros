@@ -46,8 +46,9 @@ type Manager struct {
 	mu      sync.Mutex
 	on      map[string]*running // ekran → urządzenie
 	errs    map[string]string
-	touched map[string]string // błędy ustawiania dotyku
-	touch   string            // ekran, na którym trwa ustawianie dotyku
+	touched map[string]string    // błędy ustawiania dotyku
+	touch   string               // ekran, na którym trwa ustawianie dotyku
+	trial   map[string]time.Time // do kiedy czekać na potwierdzenie, że na ekranie coś widać
 	kick    chan struct{}
 	said    string
 	rev     int // ustawienia, z których jest c
@@ -154,6 +155,9 @@ func conf(s *config.Screen) string {
 	if s.Touch != nil {
 		t = fmt.Sprint(*s.Touch)
 	}
+	if s.Own != nil {
+		t += fmt.Sprint(*s.Own)
+	}
 	return fmt.Sprint(s.Model, s.Grid, s.Turn, s.Swap, s.Negative, t, s.Logo)
 }
 
@@ -171,6 +175,10 @@ func (m *Manager) check() {
 			e = m.Engine.Open(s.ID)
 		}
 		if s.Kind == config.GPIO {
+			if s.Was != nil && m.expired(s.ID) {
+				m.goBack(s.ID)
+				continue // z przywróconymi ustawieniami przy następnym sprawdzeniu, czyli zaraz
+			}
 			m.checkGPIO(e, s)
 		}
 	}
@@ -190,6 +198,42 @@ func (m *Manager) check() {
 	}
 	m.mu.Unlock()
 	m.checkUSB(&c)
+}
+
+// TrialTime to czas na potwierdzenie, że na zmienionym ekranie coś widać.
+const TrialTime = 2 * time.Minute
+
+// Try zaczyna odliczanie przed zmianą modelu działającego ekranu. Po restarcie nikt już nie odlicza, więc poprzedni ekran wraca od razu.
+func (m *Manager) Try(id string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.trial == nil {
+		m.trial = map[string]time.Time{}
+	}
+	m.trial[id] = time.Now().Add(TrialTime)
+}
+
+func (m *Manager) expired(id string) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.touch != id && !time.Now().Before(m.trial[id]) // kto właśnie ustawia dotyk, ten coś widzi
+}
+
+func (m *Manager) goBack(id string) {
+	err := m.Cfg.Update(func(c *config.Config) error {
+		if p, ok := c.Of(id); ok && p.Screen != nil && p.Screen.Was != nil {
+			log.Printf(lang.T("ekran: nikt nie potwierdził, że widać obraz, więc wraca poprzedni ekran zamiast %s"), p.Screen.Label())
+			p.Screen.Revert()
+		}
+		return nil
+	})
+	if err != nil {
+		m.say(fmt.Sprintf(lang.T("ustawienia: %v"), err))
+		return
+	}
+	m.Engine.Reload()
+	m.Engine.Touch()
+	m.Kick()
 }
 
 func (m *Manager) checkGPIO(e *core.Engine, s *config.Screen) {
@@ -547,7 +591,7 @@ func (m *Manager) setTouch(ctx context.Context, id string, d touchable) error {
 		if !ok || p.Screen == nil {
 			return errors.New(lang.T("nie ma takiego ekranu"))
 		}
-		p.Screen.Touch, p.Screen.Seen = &t, true // kto trafił w krzyżyki, ten je widzi
+		p.Screen.Touch, p.Screen.Seen, p.Screen.Was = &t, true, nil // kto trafił w krzyżyki, ten je widzi
 		return nil
 	})
 }
