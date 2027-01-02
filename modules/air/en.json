@@ -23,5 +23,16 @@
  "Stacja: {1}, {2} km": "Station: {1}, {2} km",
  "Stacje w pobliżu nie podają teraz danych": "Nearby stations are not reporting data right now",
  "Brak danych": "No data",
- "Indeks": "Index"
+ "Indeks": "Index",
+ "Bardzo dobre powietrze": "Very good air",
+ "Bardzo złe powietrze": "Very bad air",
+ "Brak indeksu": "No index",
+ "Dobre powietrze": "Good air",
+ "Można wietrzyć": "OK to air rooms",
+ "Nie otwieraj okien": "Keep windows closed",
+ "Stacja": "Station",
+ "Słabe powietrze": "Poor air",
+ "Wietrz krótko": "Air rooms briefly",
+ "Złe powietrze": "Bad air",
+ "Średnie powietrze": "Moderate air"
 }

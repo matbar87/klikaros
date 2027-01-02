@@ -1,6 +1,9 @@
 const API = 'https://api.gios.gov.pl/pjp-api/v1/rest', LIST = 'Lista stacji pomiarowych';
 const COLORS = { 'Bardzo dobry': '#1f9d55', Dobry: '#7ab317', Umiarkowany: '#e6b800', Dostateczny: '#e67e00', 'Zły': '#c62828', 'Bardzo zły': '#7b1fa2' };
 const SHORT = { 'Bardzo dobry': tr('B. dobre'), Dobry: tr('Dobre'), Umiarkowany: tr('Średnie'), Dostateczny: tr('Takie sobie'), 'Zły': tr('Złe'), 'Bardzo zły': tr('B. złe') };
+// Widok na cały panel: jak pełny jest krąg, kolor tła, ocena i co z tego wynika.
+const VIEW = { 'Bardzo dobry': [1, '#1F9D55', tr('Bardzo dobre powietrze'), tr('Można wietrzyć')], Dobry: [0.83, '#4E9A1E', tr('Dobre powietrze'), tr('Można wietrzyć')], Umiarkowany: [0.66, '#B58500', tr('Średnie powietrze'), tr('Wietrz krótko')],
+  Dostateczny: [0.5, '#C26400', tr('Słabe powietrze'), tr('Wietrz krótko')], 'Zły': [0.33, '#B92B23', tr('Złe powietrze'), tr('Nie otwieraj okien')], 'Bardzo zły': [0.16, '#7B1FA2', tr('Bardzo złe powietrze'), tr('Nie otwieraj okien')] };
 const get = async url => {
   const r = await http({ url, timeout: 20000 });
   if (r.status !== 200) throw new Error((url.startsWith(API) ? 'GIOŚ' : tr('Wyszukiwarka miejscowości')) + tr(' nie odpowiada, kod ') + r.status);
@@ -57,6 +60,9 @@ async function read(s) {
 function publish(s, d) {
   const rows = [{ id: 'index', part: tr('Indeks'), name: tr('Jakość powietrza'), label: SHORT[d.index] || tr('Powietrze'), kind: 'value', icon: 'leaf', detail: s.name, state: 'info', color: COLORS[d.index] || '', status: d.index ? d.index.toLowerCase() : tr('Stacja nie podaje indeksu') }];
   for (const k in d.values) { const x = d.values[k], v = String(Math.round(x.v)); rows.push({ id: k.toLowerCase().replace('.', ''), of: 'index', part: k.replace('.', ','), name: tr('Pył ') + k.replace('.', ','), label: k.replace('.', ','), kind: 'value', icon: 'leaf', detail: s.name, state: 'info', color: COLORS[x.index] || '', big: v, status: `${v} µg/m³${x.index ? ', ' + x.index.toLowerCase() : ''}` }); }
+  const pm = (k, max) => { const x = d.values[k]; return x ? { top: k.replace('.', ','), big: String(Math.round(x.v)), low: 'µg/m³', bar: Math.max(Math.min(x.v / max, 1), 0.02) } : { top: k.replace('.', ','), big: '–' }; };
+  const [ring, color, name, advice] = VIEW[d.index] || [0, '#3B5B7A', tr('Brak indeksu'), ''];
+  rows[0].view = { name: tr('Powietrze'), pages: [{ back: { kind: 'tint', color }, keys: [{ icon: 'leaf', ring }, { text: name }, { text: advice }, pm('PM10', 50), pm('PM2.5', 25), { top: tr('Stacja'), text: s.name }] }] };
   entities.set(rows);
 }
 

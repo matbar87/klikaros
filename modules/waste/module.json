@@ -1,7 +1,7 @@
 {
   "id": "waste",
   "name": "Wywóz śmieci",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "api": 10,
   "icon": "trash",
   "description": "Co i kiedy wystawić, z przypomnieniem.",

@@ -146,7 +146,7 @@ func (e *Engine) zoom(ev panel.Event) bool {
 		e.overlay, e.cover, e.noCover = nil, "", true
 		return true
 	}
-	if keys := e.layout.Saver.Keys; ev.Kind == panel.Key && ev.Index < len(keys) && keys[ev.Index] != nil {
+	if keys := e.layout.Saver.Keys; !e.spinning() && ev.Kind == panel.Key && ev.Index < len(keys) && keys[ev.Index] != nil {
 		id := keys[ev.Index].Entity
 		if x, ok := e.entity(id); ok && x.Kind == "cover" && x.State != "offline" && x.Card != nil {
 			e.overlay, e.cover = nil, id

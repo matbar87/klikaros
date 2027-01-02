@@ -2,6 +2,7 @@
 package config
 
 import (
+	"cmp"
 	"crypto/rand"
 	"encoding/json"
 	"errors"
@@ -11,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/matbar87/klikaros/internal/lang"
 )
@@ -73,6 +75,8 @@ type Page struct {
 	ID     string           `json:"id"`
 	Name   string           `json:"name"`
 	Parent string           `json:"parent,omitempty"` // strona, której to jest podstrona
+	View   string           `json:"view,omitempty"`   // gotowy widok tego urządzenia; klawisze z Keys leżą na nim
+	Still  bool             `json:"still,omitempty"`  // widok nie zmienia się sam z innymi
 	Keys   []*Key           `json:"keys"`             // tyle, ile ma ekran
 	Rounds [Rounds]*Control `json:"rounds"`
 	Knobs  [Knobs]*Control  `json:"knobs"`
@@ -97,6 +101,10 @@ type Panel struct {
 	SaverDay   int       `json:"saverDay"`                  // jasność wygaszacza w dzień i w nocy, w procentach
 	SaverNight int       `json:"saverNight"`
 	SaverCover bool      `json:"saverCover,omitempty"` // gdy gra muzyka, wygaszacz sam pokazuje dużą okładkę
+	SaverViews bool      `json:"saverViews,omitempty"` // wygaszacz pokazuje po kolei gotowe widoki zamiast swoich klawiszy
+	ViewSec    int       `json:"viewSec,omitempty"`    // co ile sekund zmienia się widok; 0 = co 20, a -1 = nie zmienia się sam
+	ViewAuto   bool      `json:"viewAuto,omitempty"`   // widoki zmieniają się same także bez wygaszacza, gdy któryś jest otwarty
+	ViewWait   int       `json:"viewWait,omitempty"`   // tyle sekund po dotknięciu panelu nic się samo nie zmienia; 0 = minuta
 	NightFrom  int       `json:"nightFrom"`            // godziny, te same dla wszystkich ekranów; równe oznaczają, że nocy nie ma
 	NightTo    int       `json:"nightTo"`
 	WakeActs   bool      `json:"wakeActs"`
@@ -111,6 +119,11 @@ type Panel struct {
 	Rotate     *int      `json:"rotate,omitempty"`
 	Theme      string    `json:"theme,omitempty"`   // motyw ikon
 	OwnLogo    bool      `json:"ownLogo,omitempty"` // logo startowe panelu zostało zmienione i można przywrócić logo Ajazz
+}
+
+// Turning mówi, co ile zmienia się widok (0 = wcale) i na jak długo odkłada to dotknięcie panelu.
+func (p *Panel) Turning() (every, wait time.Duration) {
+	return time.Duration(max(cmp.Or(p.ViewSec, 20), 0)) * time.Second, time.Duration(max(cmp.Or(p.ViewWait, 60), 0)) * time.Second
 }
 
 // CodeLen to liczba klawiszy, które odblokowują panel.
@@ -293,6 +306,7 @@ func (l *Layout) Check(s Shape) error {
 	}
 	l.Saver.fit(s)
 	l.Saver.ID, l.Saver.Name = SaverID, lang.T("Wygaszacz")
+	l.Saver.View, l.Saver.Still = "", false // wygaszacz bierze widoki ze stron
 	seen := map[string]bool{SaverID: true}
 	for i := range l.Pages {
 		p := &l.Pages[i]
@@ -303,6 +317,9 @@ func (l *Layout) Check(s Shape) error {
 		}
 		if p.ID == "" {
 			p.ID = NewID()
+		}
+		if len(p.View) > 200 {
+			return errors.New(lang.T("niedozwolona wartość"))
 		}
 		if seen[p.ID] {
 			return fmt.Errorf(lang.T("strona %q występuje dwa razy"), p.Name)

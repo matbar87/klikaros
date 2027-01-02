@@ -10,6 +10,7 @@ import (
 	"log"
 	"maps"
 	"math"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -65,7 +66,6 @@ type Engine struct {
 	takeover    *Looks
 	calib       *Calib
 	alert       *Looks // przypomnienie z modułu; znika po naciśnięciu czegokolwiek
-	alertFull   bool   // zajmuje cały ekran
 	alertEnd    time.Time
 	alertOf     string // urządzenie, którego klawisz też miga
 	asleep      bool
@@ -104,6 +104,8 @@ type Engine struct {
 	subs    *listeners
 	bright  [2]*time.Timer // jasność dzienna i nocna, które czekają na zapis
 
+	subAt map[string]int // podstrona widoku na stronie
+	spin  spin
 	dirty chan struct{}
 
 	parent *Engine   // nil dla głównego
@@ -139,7 +141,7 @@ func open(cfg *config.Store, id string) *Engine {
 	e := &Engine{
 		ID: id, Cfg: cfg, failed: map[int]time.Time{}, raw: map[string]*rawList{}, entities: map[string]Entity{}, providers: map[string]Provider{},
 		jobs: map[string]*levelJob{}, swallow: map[string]bool{}, holds: map[string]*hold{},
-		subs: &listeners{m: map[chan struct{}]bool{}}, dirty: make(chan struct{}, 1), offs: &offs{at: map[string]time.Time{}}, swapped: map[string]bool{}, blinks: map[string]bool{}, born: map[string]time.Time{}, parts: map[string][]string{}, offLast: 1800, lastInput: time.Now(),
+		subs: &listeners{m: map[chan struct{}]bool{}}, dirty: make(chan struct{}, 1), offs: &offs{at: map[string]time.Time{}}, swapped: map[string]bool{}, subAt: map[string]int{}, blinks: map[string]bool{}, born: map[string]time.Time{}, parts: map[string][]string{}, offLast: 1800, lastInput: time.Now(),
 	}
 	c := cfg.Get()
 	if p, ok := c.Of(id); ok {
@@ -209,6 +211,7 @@ func (e *Engine) glow() int {
 	switch {
 	case e.asleep:
 		return 0
+	case e.saver && time.Now().Before(e.spin.hold): // ktoś używa widoku na wygaszaczu
 	case e.saver && e.unlocking == nil && e.takeover == nil && e.alert == nil && e.overlay == nil && e.edit == nil && e.calib == nil:
 		if e.night() {
 			return e.pcfg.SaverNight
@@ -366,7 +369,7 @@ func (e *Engine) replace(module string, list []Entity) {
 func same(a, b Entity) bool {
 	return a.ID == b.ID && a.Name == b.Name && a.Kind == b.Kind && a.Detail == b.Detail && a.Link == b.Link &&
 		a.State == b.State && a.Status == b.Status && a.Icon == b.Icon && a.Big == b.Big && a.Label == b.Label && a.Color == b.Color && a.Plays == b.Plays && a.Swap == b.Swap && a.Of == b.Of && a.Part == b.Part && a.Skip == b.Skip && a.Wrap == b.Wrap && a.Art == b.Art && a.Media == b.Media &&
-		slices.Equal(a.When, b.When) && slices.Equal(a.Checks, b.Checks) &&
+		reflect.DeepEqual(a.View, b.View) && slices.Equal(a.When, b.When) && slices.Equal(a.Checks, b.Checks) &&
 		(a.Card == b.Card || a.Card != nil && b.Card != nil && *a.Card == *b.Card) &&
 		slices.EqualFunc(a.Lists, b.Lists, func(x, y List) bool {
 			return x.ID == y.ID && x.Label == y.Label && x.At == y.At && slices.Equal(x.Items, y.Items)
@@ -413,6 +416,7 @@ func (e *Engine) Entities() []Entity {
 		} else if x.Art != "" { // playlist bywa sto, więc okładki pobiera dopiero klawisz
 			x.Cover, _ = render.Covers.Get(x.Art)
 		}
+		x.View = nil // galeria ma własną listę
 		x.Lists = slices.Clone(x.Lists)
 		for i := range x.Lists { // konfiguratorowi wystarczy, że lista jest
 			x.Lists[i].Items = nil
@@ -528,24 +532,7 @@ func (e *Engine) current(now time.Time) []render.Look {
 		return e.near(*e.takeover)
 	}
 	if e.alert != nil {
-		l := *e.alert
-		for i := range l {
-			l[i].State = "on"
-			if now.UnixMilli()/500%2 == 1 {
-				l[i].State = "off"
-			}
-		}
-		if c, r := e.shape.Cols, e.shape.Rows; e.alertFull && c >= 3 && r >= 2 { // na większym ekranie miga też reszta klawiszy
-			out := make([]render.Look, e.shape.Keys())
-			for i := range out {
-				out[i] = render.Look{State: l[0].State, Theme: l[0].Theme}
-			}
-			for i, x := range l {
-				out[((r-2)/2+i/3)*c+(c-3)/2+i%3] = x
-			}
-			return out
-		}
-		return e.near(l)
+		return e.alertView(now)
 	}
 	if e.calib != nil {
 		return e.calibLooks()
@@ -574,10 +561,17 @@ func (e *Engine) current(now time.Time) []render.Look {
 		l := e.saverLooks()
 		if c, ok := e.poster(); ok {
 			l = e.cardLooks(c)
+		} else if e.spinning() {
+			l = e.viewLooks(e.spin.page, now)
 		}
 		e.blink(l, now, e.saverBlinks())
 		l[e.shape.Cols-1].Lock = e.locked
 		return l
+	}
+	if e.layout.Pages[e.page].View != "" {
+		out := e.viewLooks(e.page, now)
+		e.blink(out, now, e.pageBlinks())
+		return out
 	}
 	out := make([]render.Look, e.shape.Keys())
 	for i := range out {
@@ -798,7 +792,7 @@ func (e *Engine) announce(a Alert) {
 		for i := range o {
 			o[i].Theme = x.pcfg.Theme
 		}
-		x.alert, x.alertFull, x.alertEnd, x.alertOf = &o, a.Full, time.Now().Add(time.Minute), a.Blink
+		x.alert, x.alertEnd, x.alertOf = &o, time.Now().Add(time.Minute), a.Blink
 		x.touch()
 		x.mu.Unlock()
 		x.Wake()
@@ -822,16 +816,22 @@ func (a Alert) looks() Looks {
 			}
 		}
 	}
-	if a.Full { // u góry nazwa, pod nią „Koniec”
-		l = Looks{}
-		for i, s := range []string{a.Text, a.Big} {
-			if c := render.Spread(s, 3); c != nil {
-				copy(l[3*i:], c)
-			} else {
-				words(s, 3*i)
-				for j := 3 * i; j < 3*i+3; j++ { // długie słowa dzielą się na wiersze
-					l[j].Text, l[j].Big = l[j].Big, ""
-				}
+	if a.Full { // u góry ikona i nazwa, pod nimi „Koniec” przez wszystkie klawisze
+		l = Looks{{Icon: cmp.Or(a.Icon, "bell")}}
+		if c := render.Spread(a.Text, 2); c != nil {
+			copy(l[1:], c)
+		} else if w := strings.Fields(a.Text); len(w) < 2 {
+			l[1].Text = a.Text
+		} else { // słowa po równo na dwóch klawiszach
+			n := (len(w) + 1) / 2
+			l[1].Text, l[2].Text = strings.Join(w[:n], " "), strings.Join(w[n:], " ")
+		}
+		if c := render.Spread(a.Big, 3); c != nil {
+			copy(l[3:], c)
+		} else {
+			words(a.Big, 3)
+			for j := 3; j < 6; j++ { // długie słowa dzielą się na wiersze
+				l[j].Text, l[j].Big = l[j].Big, ""
 			}
 		}
 		return l
@@ -845,6 +845,48 @@ func (a Alert) looks() Looks {
 	}
 	words(a.Text, 3) // dłuższy zajmuje dolne trzy klawisze
 	return l
+}
+
+// alertColors to tła komunikatów, gdy barwa ikony byłaby zbyt blada albo zbyt zwyczajna.
+var alertColors = map[string]string{"alert": "#C4281F", "storm": "#C4281F", "timer": "#D9580F", "": "#D9580F", "washer": "#1C74D1", "calendar": "#A83253", "trash": "#2C7A4B"}
+
+// alertView pokazuje komunikat na całym panelu: od ikony na środku rozchodzą się fale, które na zmianę jaśnieją i gasną.
+func (e *Engine) alertView(now time.Time) []render.Look {
+	l, c := *e.alert, e.shape.Cols
+	tint := cmp.Or(alertColors[l[0].Icon], render.Hue(l[0].Icon), alertColors[""])
+	first := e.shape.Near(0)
+	if c >= 3 && e.shape.Rows >= 2 {
+		first = (e.shape.Rows-2)/2*c + (c-3)/2
+	}
+	step := 1 + e.gap()
+	back := render.Back{Kind: "burst", Color: tint, X: 0.5 + float64(first%c)*step, Y: 0.5 + float64(first/c)*step, Cols: c, Rows: e.shape.Rows, Gap: e.gap()}
+	if now.UnixMilli()/500%2 == 1 {
+		back.Fill = 1
+	}
+	out := make([]render.Look, e.shape.Keys())
+	for i := range out {
+		if out[i].State = "empty"; i < e.shape.Main() {
+			out[i] = render.Look{State: "on", View: &render.Spot{Back: back, At: i}}
+		}
+	}
+	for i, x := range l {
+		at := e.shape.Near(i)
+		if c >= 3 && e.shape.Rows >= 2 {
+			at = first + i/3*c + i%3
+		}
+		if at >= e.shape.Main() {
+			continue
+		}
+		y := render.Item{Icon: x.Icon, Big: x.Big, Text: x.Text}
+		if i == 0 && x.Icon != "" {
+			y = render.Item{Icon: x.Icon, Color: tint, Badge: true}
+		}
+		if x.Cut != nil {
+			y.Cut = *x.Cut
+		}
+		out[at].View.Item = y
+	}
+	return out
 }
 
 // Wake włącza wygaszone ekrany.
@@ -938,7 +980,9 @@ func (e *Engine) Run(ctx context.Context) {
 				beat = now.Second()
 				e.watch("")
 				e.ringDue(now)
-				if len(e.blinks) > 0 { // bez wołania przeglądarek, bo nic się nie zmieniło
+				e.spinTick(now)
+				_, view := e.viewing()
+				if len(e.blinks) > 0 || view != nil { // bez wołania przeglądarek, bo nic się nie zmieniło
 					select {
 					case e.dirty <- struct{}{}:
 					default:
@@ -947,7 +991,8 @@ func (e *Engine) Run(ctx context.Context) {
 			}
 			idle := e.pcfg.SleepMin > 0 && now.Sub(e.lastInput) > time.Duration(e.pcfg.SleepMin)*time.Minute
 			if !idle && !e.saver && !e.asleep && e.edit == nil && e.calib == nil && e.dial == nil && e.control == nil && e.pcfg.SaverMin > 0 && now.Sub(e.lastInput) > time.Duration(e.pcfg.SaverMin)*time.Minute {
-				e.saver = true
+				e.saver, e.spin.hold = true, time.Time{}
+				e.spinTick(now)
 				e.autoLock()
 				e.touch()
 			}
@@ -1153,6 +1198,12 @@ func sameLook(a, b render.Look) bool {
 		}
 		a.Bar, b.Bar = nil, nil
 	}
+	if a.View != nil && b.View != nil {
+		if *a.View != *b.View {
+			return false
+		}
+		a.View, b.View = nil, nil
+	}
 	return a == b
 }
 
@@ -1260,7 +1311,12 @@ func (e *Engine) Input(ev panel.Event) {
 		return
 	}
 	if e.saver && !e.asleep && down {
-		if e.posterInput(ev) {
+		if e.spinning() && e.spinInput(ev) {
+			e.swallow[id] = !moves
+			e.mu.Unlock()
+			return
+		}
+		if e.saver && e.posterInput(ev) {
 			e.swallow[id] = !moves
 			e.mu.Unlock()
 			return
@@ -1347,6 +1403,20 @@ func (e *Engine) Input(ev panel.Event) {
 			if long == nil {
 				long = e.held(k)
 			}
+		} else if pg.View != "" {
+			if a := e.viewAct(e.page, ev.Index); a != nil {
+				if strings.HasPrefix(a.Do, viewPick) {
+					e.runView(*a, e.page, ev.Index)
+				} else {
+					press, key = a, ev.Index
+					if _, _, _, ok := turned(a.Do); ok {
+						key = -2 // nowy poziom widać na klawiszach widoku
+					}
+				}
+			}
+			if x := e.entities[e.target(pg.View)]; x.can(controlDo) { // wszystkie ustawienia urządzenia
+				long = &config.Action{Entity: x.ID, Do: controlDo}
+			}
 		}
 	case panel.Round:
 		if c := e.assigned(func(p *config.Page) *config.Control { return p.Rounds[ev.Index] }, e.layout.Rounds[ev.Index]); c != nil {
@@ -1359,7 +1429,20 @@ func (e *Engine) Input(ev panel.Event) {
 			e.mu.Unlock()
 			return
 		}
-		if c := e.assigned(func(p *config.Page) *config.Control { return p.Knobs[ev.Index] }, e.layout.Knobs[ev.Index]); c != nil {
+		c := e.assigned(func(p *config.Page) *config.Control { return p.Knobs[ev.Index] }, e.layout.Knobs[ev.Index])
+		if pg.View != "" {
+			switch v := e.viewKnob(e.page, ev.Index); {
+			case v == nil:
+			case ev.Kind == panel.Turn && v.Turn.Level == "@view":
+				if e.flipView(ev.Delta) {
+					e.mu.Unlock()
+					return
+				}
+			case ev.Kind == panel.Turn || v.Press != nil:
+				c = v
+			}
+		}
+		if c != nil {
 			press, long = c.Press, c.Hold
 			if ev.Kind == panel.Turn {
 				if c.Turn != nil {
@@ -1616,7 +1699,8 @@ func (e *Engine) doCore(id string, a config.Action, depth int) error {
 				return err
 			}
 			e.wake()
-			e.saver, e.overlay, e.dial, e.control = true, nil, nil, nil
+			e.saver, e.overlay, e.dial, e.control, e.spin.hold = true, nil, nil, nil, time.Time{}
+			e.spinTick(time.Now())
 			e.touch()
 			return nil
 		}

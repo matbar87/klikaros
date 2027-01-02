@@ -193,7 +193,9 @@ func TestRuleEvents(t *testing.T) {
 func looks(e *Engine) string {
 	s := ""
 	for _, l := range e.View().Looks {
-		s += l.Text + " " + l.Big + " " + l.Label + "\n"
+		if s += l.Text + " " + l.Big + " " + l.Label + "\n"; l.View != nil {
+			s += l.View.Item.Text + " " + l.View.Item.Big + "\n"
+		}
 	}
 	return s
 }
@@ -528,11 +530,10 @@ func TestAlertSound(t *testing.T) {
 	expect(t, m, "glosnik chime")
 	v := e.View()
 	got := ""
-	for _, l := range v.Looks {
-		if l.Cut == nil || l.Icon != "" {
-			t.Fatalf("klawisz bez liter: %+v", v.Looks)
+	for i := range v.Looks {
+		if got += item(e, i).Cut.Text; item(e, i).Cut.Text == "" && i > 0 {
+			t.Fatalf("klawisz %d bez liter", i)
 		}
-		got += l.Cut.Text
 	}
 	if got != "HERBATAKONIEC" || n != 1 || !v.Ring {
 		t.Errorf("napis %q, sygnałów %d, %v", got, n, v.Ring)
@@ -541,7 +542,7 @@ func TestAlertSound(t *testing.T) {
 	until(t, "cisza", func() bool { return !e.View().Ring })
 	a.Text, a.Sound = "Ciasto w piekarniku", ""
 	e.Alert(a)
-	if l := e.View().Looks; l[0].Text != "Ciasto w" || l[1].Text != "piekarniku" || l[3].Cut == nil {
-		t.Errorf("długa nazwa: %+v", l)
+	if item(e, 1).Text != "Ciasto w" || item(e, 2).Text != "piekarniku" || item(e, 3).Cut.Text == "" {
+		t.Errorf("długa nazwa: %+v %+v", item(e, 1), item(e, 2))
 	}
 }

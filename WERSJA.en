@@ -1,3 +1,10 @@
+2.7.0
+- Ready-made views for the whole panel: Today, music with its cover, air conditioning and, once the modules are updated, also weather, air quality, calendar, departures, waste, timers and the washing machine. Add them in Layout with “Add ready-made views” or on the panel itself.
+- Buttons on views work. The large knob goes through views and subpages; the left and right ones control what you see, for example volume and tracks.
+- Views can change by themselves at a set interval, on pages or as the screensaver. They wait while someone uses the panel.
+- Alarms and finished timers have new screens that fill the panel.
+- A new icon theme, “Depth”, and soft colour transitions in the Classic, Two-tone, Colourful and Light themes. Choose a theme in Layout.
+
 2.6.0
 - Night is set in one place: System, Night. The same hours apply to the panel, the screensaver and chimes from rules.
 - The panel can dim itself at night. The brightness knob then changes the night brightness and leaves the daytime one alone.

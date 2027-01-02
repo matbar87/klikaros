@@ -29,5 +29,10 @@
  "Odjazdy, dane: transitous.org": "Departures, data: transitous.org",
  "Wpisz przystanek": "Enter a stop",
  "Przystanki: ": "Stops: ",
- "linie: ": "lines: "
+ "linie: ": "lines: ",
+ "Brak odjazdów": "No departures",
+ "Następne": "Next",
+ "Odjazdy: ": "Departures: ",
+ "na czas": "on time",
+ "z rozkładu": "scheduled"
 }

@@ -1,7 +1,7 @@
 {
   "id": "departures",
   "name": "Odjazdy",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "api": 10,
   "icon": "bus",
   "description": "Najbliższy autobus, tramwaj lub pociąg.",

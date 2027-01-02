@@ -47,6 +47,10 @@ function publish() {
         status: s.error && old ? s.error : t ? `${t.line} → ${t.to}: ${say(t)}${t.live ? (late > 0 ? tr`, spóźniony ${late} min` : tr(', na czas')) : tr(', według rozkładu')}` : tr('Brak odjazdów w najbliższym czasie') });
     }
     s.live = next.some(t => t.live);
+    const pair = list => list.map(t => ({ big: t.line, low: t.to, color: '#FFD23F' })).concat([{}, {}, {}]).slice(0, 3).concat(list.map(t => { const late = Math.round((t.at - t.plan) / 60000); return { big: say(t), low: t.live ? late > 0 ? '+' + late + ' min' : tr('na czas') : tr('z rozkładu') }; }));
+    const back = { kind: 'tint', color: '#2B4C8C' }, near = old ? [] : next, pages = [{ back, keys: near.length ? pair(near.slice(0, 3)) : [{ icon: 'bus' }, { text: name }, { text: tr('Brak odjazdów') }] }];
+    if (near.length > 3) pages.push({ name: tr('Następne'), back, keys: pair(near.slice(3)) });
+    out.find(x => x.id === s.id + '.0').view = { name: tr('Odjazdy: ') + name, idle: !near.length, pages };
     boards.set(s.id, name, { title: name, note: tr('Odjazdy, dane: transitous.org'), items: s.list.filter(t => t.at > now).slice(0, 6).map(t => ({ icon: 'bus', big: say(t), label: `${t.line} ${t.to}` })) });
   }
   entities.set(out);

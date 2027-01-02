@@ -21,20 +21,23 @@ type Theme struct {
 	hue    string               // "": jeden kolor, "tło" albo "kreska": kolor zależy od ikony
 	glow   bool
 	pixel  bool
+	deep   float64 // jak bardzo kolorowe tło przechodzi z jasnego w ciemne; czarne zostaje czarne
 }
 
 // Themes to motywy do wyboru; pierwszy jest domyślny.
 var Themes = []Theme{
-	{ID: "", Name: "Klasyczny", colors: palette, stripe: "#2C3237", width: 1},
-	{ID: "dwatony", Name: "Dwa tony", stripe: "#22364A", width: 1, tone: 0.32, colors: map[string][2]string{
+	{ID: "", Name: "Klasyczny", colors: palette, stripe: "#2C3237", width: 1, deep: 0.5},
+	{ID: "glebia", Name: "Głębia", stripe: "#232C34", width: 1.1, hue: "deep", deep: 1, colors: map[string][2]string{
+		"on": {"#D97706", "#FFFFFF"}, "off": {"#1C242B", "#93A1AC"}, "info": {"#24425E", "#FFFFFF"}, "nav": {"#33476B", "#FFFFFF"}, "offline": {"#171D22", "#7C8A95"}}},
+	{ID: "dwatony", Name: "Dwa tony", stripe: "#22364A", width: 1, tone: 0.32, deep: 0.7, colors: map[string][2]string{
 		"on": {"#2F7BF5", "#FFFFFF"}, "off": {"#000000", "#8FB2D9"}, "info": {"#000000", "#DCE9F8"}, "nav": {"#243B53", "#FFFFFF"}, "offline": {"#000000", "#8FA3B5"}}},
-	{ID: "kolorowy", Name: "Kolorowy", stripe: "#2B2B31", width: 1.12, hue: "tło", colors: map[string][2]string{
+	{ID: "kolorowy", Name: "Kolorowy", stripe: "#2B2B31", width: 1.12, hue: "tło", deep: 0.8, colors: map[string][2]string{
 		"on": {"#D97706", "#FFFFFF"}, "off": {"#000000", "#8E8E93"}, "info": {"#000000", "#FFFFFF"}, "nav": {"#3A3A3C", "#FFFFFF"}, "offline": {"#000000", "#8E8E93"}}},
 	{ID: "neon", Name: "Neon", stripe: "#15101F", width: 0.85, hue: "kreska", glow: true, colors: map[string][2]string{
 		"on": {"#000000", "#FF3DCB"}, "off": {"#000000", "#6E6585"}, "info": {"#000000", "#5CF2FF"}, "nav": {"#000000", "#B7FF4A"}, "offline": {"#000000", "#6E6585"}}},
 	{ID: "prosty", Name: "Prosty", stripe: "#1B2024", width: 1.12, hue: "kreska", colors: map[string][2]string{
 		"on": {"#000000", "#FFB020"}, "off": {"#000000", "#7C868E"}, "info": {"#000000", "#FFFFFF"}, "nav": {"#000000", "#8AB4F8"}, "offline": {"#000000", "#7C868E"}}},
-	{ID: "jasny", Name: "Jasny", stripe: "#D3D8DC", width: 1.1, tone: 0.16, colors: map[string][2]string{
+	{ID: "jasny", Name: "Jasny", stripe: "#D3D8DC", width: 1.1, tone: 0.16, deep: 0.3, colors: map[string][2]string{
 		"on": {"#FFC933", "#231A00"}, "off": {"#F1F3F5", "#39434B"}, "info": {"#FFFFFF", "#14181B"}, "nav": {"#CFE0FF", "#0F2F66"}, "offline": {"#E4E8EB", "#5D6870"}}},
 	{ID: "piksele", Name: "Piksele", stripe: "#1B3A1B", width: 1, pixel: true, colors: map[string][2]string{
 		"on": {"#9BBC0F", "#0F380F"}, "off": {"#0F380F", "#8BAC0F"}, "info": {"#0F2A0F", "#C5E04A"}, "nav": {"#306230", "#D7EE7A"}, "offline": {"#0B240B", "#5E8B2E"}}},
@@ -100,6 +103,22 @@ func bright(c color.RGBA) color.RGBA {
 	m := float64(max(c.R, c.G, c.B))
 	f := func(v uint8) uint8 { return uint8(min(255, float64(v)/m*235+45)) }
 	return color.RGBA{f(c.R), f(c.G), f(c.B), 255}
+}
+
+// Hue to barwa ikony albo pusty tekst.
+func Hue(icon string) string { return hues[icon] }
+
+// ground maluje tło klawisza.
+func (t *Theme) ground(im *image.RGBA, bg color.RGBA) {
+	if t.deep == 0 || max(bg.R, bg.G, bg.B) < 20 {
+		fill(im, im.Bounds(), bg)
+		return
+	}
+	white, black, n := rgb("#FFFFFF"), rgb("#05080C"), float64(im.Rect.Dx())
+	gradient(im, mix(bg, white, 0.16*t.deep), bg, mix(bg, black, 0.34*t.deep))
+	if t.deep >= 1 {
+		glow(im, n*0.22, n*0.06, n*0.95, mix(bg, white, 0.5), 0.38)
+	}
 }
 
 // sprite rysuje ikonę z pixels w kwadracie o boku size. Kratka ma całą liczbę punktów, więc wszystkie są równe.

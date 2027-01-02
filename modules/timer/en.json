@@ -65,5 +65,8 @@
  "co minutę": "every minute",
  "co 2 minuty": "every 2 minutes",
  "co 5 minut": "every 5 minutes",
- "Sygnał także w nocy": "Chime at night too"
+ "Sygnał także w nocy": "Chime at night too",
+ "Własny": "Custom",
+ "minut": "minutes",
+ "minuta": "minute"
 }

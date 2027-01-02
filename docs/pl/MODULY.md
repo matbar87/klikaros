@@ -52,7 +52,7 @@ module.exports = {
 |---|---|
 | `id` | małe litery, cyfry i myślniki, 2–31 znaków, zaczyna się literą |
 | `version` | `1.2.3`; sklep proponuje aktualizację, gdy numer wzrośnie |
-| `api` | `1`; `2`, gdy moduł używa rzeczy oznaczonych niżej jako *api 2*, i podobnie `3`–`14`. Starszy system poprosi wtedy o aktualizację |
+| `api` | `1`; `2`, gdy moduł używa rzeczy oznaczonych niżej jako *api 2*, i podobnie `3`–`15`. Starszy system poprosi wtedy o aktualizację |
 | `description`, `about`, `needs` | krótki opis, dłuższy opis, czego potrzebuje użytkownik |
 | `permissions.http` | serwery w internecie, tylko HTTPS: `["api.example.com", "*.example.com"]` |
 | `permissions.lan` | `true`, gdy moduł łączy się z urządzeniami w domu |
@@ -116,6 +116,7 @@ i uruchomiony ponownie.
 | `wrap` | *api 12*: `true`, gdy najważniejszy jest długi `label`, np. nazwa wydarzenia. Klawisz pokazuje go wtedy w kilku wierszach, a `big` małym napisem pod nim. Starsze systemy to pole pomijają |
 | `when` | *api 13*: zdarzenia, na które użytkownik może ustawić regułę: `[{ id: 'done', label: 'Skończy program', on: true }]`. `on` mówi, że zdarzenie właśnie trwa; reguła rusza, gdy zmieni się z `false` na `true`, i nie rusza od stanu zastanego po starcie modułu. Gdy następne zdarzenie może przyjść, zanim poprzednie minie, np. wywóz dzień po dniu, podaj też `key`: reguła rusza, gdy się zmieni. Bez `when` reguły i tak znają włączenie, wyłączenie, liczbę i napis z klawisza oraz utratę łączności |
 | `checks` | *api 13*: pozycje listy do odhaczania, `[{ id, name, done }]`, dla `kind: 'checklist'`. Konfigurator pokazuje je pod „Otwórz listę” i wysyła polecenie `check` z `id` pozycji jako wartością. Gdy w `actions` jest `clear`, jest tam też pole, które wysyła `add` z wpisanym tekstem, przycisk usuwania odhaczonych i wysyłanie listy. Pozycje na klawiszach to urządzenia `kind: 'check'` z `of` listy |
+| `view` | *api 15*: gotowy widok na cały panel, opisany niżej. Starsze systemy to pole pomijają |
 | `lists` | *api 4*: listy do przeglądania pokrętłem: `[{ id: 'albums', label: 'Wybór albumu', at: 3, items: [{ id, name, detail, art }] }]`. `at` to numer bieżącej pozycji (`-1`, gdy żadna), najwyżej 100 pozycji. Wybór wywołuje `action(id, 'pick:albums', <id pozycji>)`. *api 9*: `empty` to napis, gdy lista jest pusta |
 
 Pierwsze polecenie z `actions` trafia na klawisz jako domyślne. Co gra, niech ma polecenia `toggle`, `next`, `prev` i `mute` oraz poziomy `volume` i `position`. Z nich konfigurator układa gotowe zestawy dla pokręteł. *Api 4*: polecenie `@cover` pokazuje dużą okładkę z `card` i nie trafia do modułu.
@@ -123,6 +124,14 @@ Pierwsze polecenie z `actions` trafia na klawisz jako domyślne. Co gra, niech m
 **Polecenia dla klawiszy.** Każdy poziom i każda lista dostają też polecenia, które robią to samo co obrót pokrętła: `@up:<poziom>`, `@down:<poziom>`, `@next:<lista>` i `@prev:<lista>`. Moduł nie musi ich obsługiwać: przychodzą do niego jako `level` i `pick:<lista>`. Nie ma ich, gdy moduł ma własne `volup`, `warmer` albo `next`.
 
 **Sygnał dla reguł** (*api 13*). Głośnik z poleceniem `chime` pojawia się w regułach na liście „Zagraj sygnał”. Po sygnale powinien wrócić do tego, co grał.
+
+**Gotowy widok** (*api 15*). `view: { name, idle, pages: [{ name, auto, back, keys }] }` to strony, które użytkownik doda przyciskiem „Dodaj gotowe widoki”. `idle: true` znaczy, że nie ma nic do pokazania, więc widok wypada ze zmieniania co jakiś czas. Kolejne strony to podstrony; `auto: true` pokazuje także daną podstronę przy zmianie.
+
+- `back` to tło wspólne dla wszystkich klawiszy: `{ kind: 'sky', sky: 'rain', hour: 2 }` (niebo; `hour`: 0 noc, 1 świt lub zmierzch, 2 dzień; `plain: true` bez dużego obrazu pogody na pierwszym klawiszu), `{ kind: 'tint', color: '#2e7d32' }` (spokojna barwa) albo `{ kind: 'water', color, fill: 0.4 }` (poziom od 0 do 1).
+- `keys` to do sześciu pól, po kolei od lewej w rzędach po trzy. Pole ma dowolne z: `top` (mały napis u góry), `icon`, `big` (największa treść), `text` (dłuższy tekst), `low` (mały napis na dole), `color`, `ring` i `bar` (postęp od 0 do 1), `art` (adres obrazka), `night`.
+- `press: true` z `do` i ewentualnym `value` robi z pola przycisk tego urządzenia; `entity` wskazuje inne urządzenie modułu, a `on: true` wyróżnia włączony. Pole bez `press` tylko informuje.
+
+Głośniki, odtwarzacze, ekrany i klimatyzacja mają widok od systemu. Lewe pokrętło zmienia na widoku pierwszy poziom z `levels`, a prawe drugi albo utwory.
 
 **Ekran sterowania** (przytrzymanie klawisza) powstaje sam z `levels`, `lists` i `actions`. Pierwszy poziom trafia na duże pokrętło, drugi na lewe, trzeci na prawe. Polecenia o znanych nazwach dostają ikonę i krótki napis: `toggle power open stop close start pause dock fan find mode:next prev next mute like motion led quiet turbo eco sleep swing light`. Pozostałe widać pod ich `label`, a gdy zawiera dwukropek, pod tym, co jest po nim. „Wyłącz za” pojawia się przy włączonych urządzeniach, które mają `toggle` lub `power` oraz `off`, `pause` albo `stop`.
 

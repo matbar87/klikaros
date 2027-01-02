@@ -33,6 +33,7 @@ type Entity struct {
 	Wrap    bool     `json:"wrap,omitempty"`   // najważniejszy jest label, np. nazwa wydarzenia: stoi w kilku wierszach, a big pod nim
 	Cover   string   `json:"cover,omitempty"`  // pobrana okładka, wpisuje ją silnik
 	When    []When   `json:"when,omitempty"`   // zdarzenia, na które mogą reagować reguły, np. koniec prania
+	View    *Vista   `json:"view,omitempty"`   // gotowy widok na cały panel
 	Checks  []Check  `json:"checks,omitempty"` // kind „checklist”: lista do odhaczania w telefonie
 }
 

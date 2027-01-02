@@ -32,6 +32,18 @@ func (e *Engine) turnPage(delta int) {
 
 // turnSub przechodzi między stroną i jej podstronami.
 func (e *Engine) turnSub(delta int) {
+	if n := e.subPages(e.page); n > 1 { // najpierw podstrony widoku
+		id := e.layout.Pages[e.page].ID
+		if at := wrap(e.subAt[id], 0, n) + delta; at >= 0 && at < n {
+			e.subAt[id], e.overlay = at, nil
+			e.touch()
+			return
+		} else if from, to := e.group(e.page); to-from == 1 {
+			e.subAt[id], e.overlay = wrap(at, 0, n), nil
+			e.touch()
+			return
+		}
+	}
 	if from, to := e.group(e.page); to-from > 1 {
 		e.goTo(from + wrap(e.page-from, delta, to-from))
 	}

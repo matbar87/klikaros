@@ -9,6 +9,8 @@ const wday = n => (n + 4) % 7;
 // Kolory pojemników według krajowego systemu segregacji.
 const COLORS = [[/papier|makulat|paper|card/, '#1565c0'], [/szkl|glass/, '#2e7d32'], [/plast|metal|tworzyw|recycl/, '#f2c200'], [/bio|kuchen|trawa|zielon|food|garden|organic/, '#6d4c2f'], [/zmiesz|komunal|resztk|pozosta|general|residual|rubbish|trash/, '#3a3f45'], [/gabaryt|wielkogab|bulk/, '#7e57c2'], [/popio|ash(es)?$/, '#8d8d8d'], [/choink|christmas/, '#2e7d32']];
 const color = name => (COLORS.find(c => c[0].test(plain(name))) || [0, ''])[1];
+// Na ciemnym tle widoku te same pojemniki muszą być jaśniejsze.
+const LIGHT = { '#1565c0': '#6FB1F2', '#2e7d32': '#6CCB72', '#f2c200': '#FFD84A', '#6d4c2f': '#D0A376', '#3a3f45': '#C3CCD2', '#7e57c2': '#B9A0EE', '#8d8d8d': '#CFCFCF' }, bin = name => LIGHT[color(name)] || '';
 const cal = { items: [], error: '' };
 
 // Wiersz terminów → funkcja, która podaje pierwszy termin nie wcześniejszy niż dany dzień.
@@ -81,6 +83,11 @@ function tick() {
     rows.push({ id: 'next', skip: true, name: tr('Najbliższy wywóz'), label: same.join(', '), wrap: true, kind: 'value', icon: 'trash', state: at - t < 2 ? 'on' : 'info', when: soon(list, t, hour), color: color(same[0]), big: big(at) || cap(word(at, t)), status: `${cap(word(at, t))}: ${same.join(', ')}` });
   }
   for (const x of list) rows.push({ id: 'k.' + x.name, of: 'next', name: x.name, kind: 'value', icon: 'trash', detail: tr('wywóz'), state: x.at - t < 2 ? 'on' : 'info', when: soon([x], t, hour), color: color(x.name), big: big(x.at) || cap(word(x.at, t)), status: cap(word(x.at, t)) });
+  if (rows.length) {
+    const back = { kind: 'tint', color: '#3E5A4C' }, three = a => a.map(x => ({ icon: 'trash', low: x.name, color: bin(x.name) })).concat([{}, {}, {}]).slice(0, 3).concat(a.map(x => x.at - t < 2 ? { text: cap(word(x.at, t)) } : { top: SHORT[wday(x.at)], big: String(x.at - t), low: tr('dni') }));
+    rows[0].view = { name: tr('Wywóz śmieci'), idle: list[0].at - t > 1, pages: [{ back, keys: three(list.slice(0, 3)) }] };
+    if (list.length > 3) rows[0].view.pages.push({ name: tr('Następne'), back, keys: three(list.slice(3, 6)) });
+  }
   const s = JSON.stringify(rows);
   if (s !== shown) { shown = s; entities.set(rows); }
   status(bad.length ? tr('Nie rozumiem terminów: ') + bad.join(', ') : cal.error || (list.length ? tr`Najbliższy wywóz: ${word(list[0].at, t)}` : tr('Wpisz terminy wywozu')), !bad.length && !cal.error && list.length > 0);

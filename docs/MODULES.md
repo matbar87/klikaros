@@ -52,7 +52,7 @@ module.exports = {
 |---|---|
 | `id` | lowercase letters, digits and hyphens, 2–31 characters, starting with a letter |
 | `version` | `1.2.3`; the store offers an update when the number grows |
-| `api` | `1`; `2` if the module uses anything marked below as *api 2*, and likewise `3`–`14`. An older system then asks for an update |
+| `api` | `1`; `2` if the module uses anything marked below as *api 2*, and likewise `3`–`15`. An older system then asks for an update |
 | `description`, `about`, `needs` | short description, longer description, what the user needs |
 | `permissions.http` | servers on the internet, HTTPS only: `["api.example.com", "*.example.com"]` |
 | `permissions.lan` | `true` if the module connects to devices at home |
@@ -117,6 +117,7 @@ and started again.
 | `wrap` | *api 12*: `true` when a long `label` matters most, e.g. the name of an event. The key then shows it in several lines, with `big` in small text below. Older systems ignore this field |
 | `when` | *api 13*: events the user can build a rule on: `[{ id: 'done', label: 'Finishes the programme', on: true }]`. `on` says that the event is happening now; the rule runs when it changes from `false` to `true`, and not for a state found when the module starts. If the next event can come before the previous one is over, e.g. collections on consecutive days, also give a `key`: the rule runs when it changes. Without `when`, rules still know turning on and off, the number and text on the key, and a lost connection |
 | `checks` | *api 13*: items of a checklist, `[{ id, name, done }]`, for `kind: 'checklist'`. The configurator shows them under "Open list" and sends the `check` action with the item's `id` as the value. When `actions` has `clear`, it also shows a field that sends `add` with the typed text, a button that removes the ticked items, and ways to send the list. Items on keys are devices with `kind: 'check'` and `of` set to the list |
+| `view` | *api 15*: a ready-made view for the whole panel, described below. Older systems ignore this field |
 | `lists` | *api 4*: lists to browse with a knob: `[{ id: 'albums', label: 'Pick an album', at: 3, items: [{ id, name, detail, art }] }]`. `at` is the number of the current item (`-1` if none), at most 100 items. Choosing one calls `action(id, 'pick:albums', <item id>)`. *api 9*: `empty` is what to show when the list has no items |
 
 The first command in `actions` becomes the default one on a key. Anything that plays should have the commands `toggle`, `next`, `prev` and `mute` and the levels `volume` and `position`. The configurator builds ready-made knob sets from them. *Api 4*: the `@cover` command shows the large cover from `card` and does not reach the module.
@@ -124,6 +125,14 @@ The first command in `actions` becomes the default one on a key. Anything that p
 **Commands for keys.** Every level and list also gets commands that do the same as turning a knob: `@up:<level>`, `@down:<level>`, `@next:<list>` and `@prev:<list>`. You do not have to handle them: they arrive as `level` and `pick:<list>`. They are left out when the module has its own `volup`, `warmer` or `next`.
 
 **A chime for rules** (*api 13*). A speaker with a `chime` action appears in rules under "Play a chime". After the chime it should go back to what it was playing.
+
+**A ready-made view** (*api 15*). `view: { name, idle, pages: [{ name, auto, back, keys }] }` describes pages the user adds with "Add ready-made views". `idle: true` means there is nothing to show, so the view is skipped when views change by themselves. Further pages are subpages; `auto: true` includes a subpage in that change too.
+
+- `back` is a background shared by all keys: `{ kind: 'sky', sky: 'rain', hour: 2 }` (a sky; `hour`: 0 night, 1 dawn or dusk, 2 day; `plain: true` leaves out the large weather picture on the first key), `{ kind: 'tint', color: '#2e7d32' }` (a calm colour) or `{ kind: 'water', color, fill: 0.4 }` (a level from 0 to 1).
+- `keys` holds up to six fields, from the left in rows of three. A field has any of: `top` (small text above), `icon`, `big` (the largest text), `text` (a longer text), `low` (small text below), `color`, `ring` and `bar` (progress from 0 to 1), `art` (a picture address), `night`.
+- `press: true` with `do` and an optional `value` makes the field a button of this device; `entity` points to another device of the module and `on: true` highlights an active one. A field without `press` only informs.
+
+Speakers, players, screens and air conditioners get a view from the system. On a view the left knob changes the first level from `levels`, and the right one the second level or the tracks.
 
 **The control screen** (holding a key) is built automatically from `levels`, `lists` and `actions`. The first level goes to the large knob, the second to the left one, the third to the right one. Commands with known names get an icon and a short text: `toggle power open stop close start pause dock fan find mode:next prev next mute like motion led quiet turbo eco sleep swing light`. Others are shown under their `label`, and if it contains a colon, under what follows it. "Turn off in" appears for devices that are on and have `toggle` or `power`, and `off`, `pause` or `stop`.
 

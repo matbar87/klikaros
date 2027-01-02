@@ -45,6 +45,7 @@ type Look struct {
 	Lock  bool   `json:"lock,omitempty"`  // mała kłódka w rogu, gdy panel jest zablokowany
 	Both  bool   `json:"both,omitempty"`  // ikona obok krótkiego dużego tekstu
 	Cut   *Cut   `json:"cut,omitempty"`   // kawałek napisu, który zajmuje kilka klawiszy obok siebie
+	View  *Spot  `json:"view,omitempty"`  // klawisz widoku na cały panel; reszta pól się nie liczy
 	bare  bool   // samo tło
 }
 
@@ -53,6 +54,19 @@ type Cut struct {
 	Text string  `json:"text"`
 	Side int     `json:"side"` // -1: z prawej strony klawisza, 1: z lewej, żeby litery sąsiadów były blisko siebie
 	Size float64 `json:"size"` // wielkość pisma jako część klawisza
+}
+
+// draw kładzie litery na klawiszu o boku s.
+func (k *Cut) draw(im *image.RGBA, s float64, c color.Color) {
+	size := s * min(max(k.Size, 0.1), 1)
+	half := float64(font.MeasureString(face(true, size), k.Text)) / 128
+	cx := s / 2
+	if k.Side < 0 {
+		cx = s*(1+wide)/2 - half
+	} else if k.Side > 0 {
+		cx = s*(1-wide)/2 + half
+	}
+	text(im, k.Text, true, size, size, cx, s/2+size*0.35, s, c)
 }
 
 // Spread rozkłada jedno słowo na tyle klawiszy, żeby żadna litera nie trafiła na przerwę między nimi. Zwraca nil, gdy jest za długie.
@@ -326,6 +340,18 @@ func Key(l Look, n int) *image.RGBA {
 	return im
 }
 
+// Sheet rysuje klawisze obok siebie, w rzędach po cols, tak jak leżą na panelu.
+func Sheet(looks []Look, cols, n int) *image.RGBA {
+	gap := n / 9
+	im := image.NewRGBA(image.Rect(0, 0, cols*(n+gap)+gap, (len(looks)+cols-1)/cols*(n+gap)+gap))
+	fill(im, im.Bounds(), color.RGBA{0x17, 0x1A, 0x1D, 0xFF})
+	for i, l := range looks {
+		at := image.Pt(gap+i%cols*(n+gap), gap+i/cols*(n+gap))
+		draw.Draw(im, image.Rectangle{at, at.Add(image.Pt(n, n))}, Key(l, n), image.Point{}, draw.Over)
+	}
+	return im
+}
+
 // marks rysuje ramkę i pasek poziomu w widocznej części w, a przy krawędziach także w zapasie o szerokości out.
 func marks(im *image.RGBA, l Look, w image.Rectangle, out int) {
 	all := w.Inset(-out)
@@ -385,6 +411,14 @@ func Tile(dst *image.RGBA, at image.Rectangle, l Look, size int) {
 	defer mu.Unlock()
 	fill(dst, at, color.Black)
 	win := at
+	if l.View != nil { // jeden obraz na całym ekranie, bez ramek
+		v := *l.View
+		v.Back.Gap, v.Back.GapY = 0, float64(at.Dy()-at.Dx())/float64(at.Dx())
+		l.View = &v
+		side := min(at.Dx(), at.Dy())
+		paint(dst.SubImage(at).(*image.RGBA), at, at, l, side-max(2, side/24), 0)
+		return
+	}
 	if l.Part == 0 { // okładka na czterech polach nie ma odstępów
 		win = at.Inset(max(1, at.Dx()/60))
 	}
@@ -430,6 +464,11 @@ func mix(a, b color.RGBA, k float64) color.RGBA {
 
 func paint(dst *image.RGBA, win, can image.Rectangle, l Look, size, bleed int) {
 	area := win.Inset(-bleed).Intersect(dst.Bounds())
+	if l.View != nil {
+		l.View.put(dst, win, area, size)
+		marks(dst, l, win, bleed)
+		return
+	}
 	put := func(src *image.RGBA, at image.Point) {
 		r := src.Bounds().Add(at).Intersect(area)
 		draw.Draw(dst, r, src, r.Min.Sub(at), draw.Src)
@@ -511,6 +550,10 @@ const wide = 0.9
 
 func drawKey(l Look, n int) *image.RGBA {
 	im := image.NewRGBA(image.Rect(0, 0, n, n))
+	if l.View != nil {
+		l.View.put(im, im.Rect, im.Rect, n)
+		return im
+	}
 	t := theme(l.Theme)
 	bg, fg := t.state(l.State)
 	pic, own := find(l.Icon)
@@ -518,6 +561,13 @@ func drawKey(l Look, n int) *image.RGBA {
 		switch {
 		case t.hue == "tło" && l.State == "on":
 			bg = h
+		case t.hue == "deep" && (l.State == "on" || l.State == "info"):
+			if weather[l.Icon] {
+				h = rgb("#1C7ED6")
+			}
+			if bg = mix(h, rgb("#FFFFFF"), 0.08); l.State == "info" {
+				bg = mix(h, rgb("#14202B"), 0.55)
+			}
 		case t.hue == "tło" && l.State == "info", t.hue == "kreska":
 			fg = bright(h)
 		}
@@ -532,7 +582,7 @@ func drawKey(l Look, n int) *image.RGBA {
 	if c, ok := Color(l.Tint); ok {
 		ink = c
 	}
-	fill(im, im.Bounds(), bg)
+	t.ground(im, bg)
 	s := float64(n)
 	if l.Bar != nil && l.Big == "" {
 		amber, dark := t.state("on")
@@ -566,15 +616,7 @@ func drawKey(l Look, n int) *image.RGBA {
 		return im
 	}
 	if l.Cut != nil {
-		size := s * min(max(l.Cut.Size, 0.1), 1)
-		half := float64(font.MeasureString(face(true, size), l.Cut.Text)) / 128
-		cx := s / 2
-		if l.Cut.Side < 0 {
-			cx = s*(1+wide)/2 - half
-		} else if l.Cut.Side > 0 {
-			cx = s*(1-wide)/2 + half
-		}
-		text(im, l.Cut.Text, true, size, size, cx, s/2+size*0.35, s, ink)
+		l.Cut.draw(im, s, ink)
 		return im
 	}
 	if l.Text != "" {
@@ -624,6 +666,17 @@ func drawKey(l Look, n int) *image.RGBA {
 			}
 			if rows := pixels[name]; t.pixel && rows != nil {
 				sprite(im, rows, x, y, size, ink)
+				return
+			}
+			if t.deep >= 1 {
+				if weather[l.Icon] && l.Tint == "" && l.Fg == "" && l.State != "off" && l.State != "offline" { // pogoda w swoich kolorach
+					WeatherArt(im, l.Icon, x+size/2, y+size/2, size*0.52, false, false)
+					return
+				}
+				shade(im, ink, func(im *image.RGBA, c color.Color) {
+					r, g, b, a := c.RGBA()
+					strokePath(im, iconPath(l.Icon), x, y, size/24, width*t.width, color.RGBA{uint8(r >> 8), uint8(g >> 8), uint8(b >> 8), uint8(a >> 8)})
+				})
 				return
 			}
 			t.icon(im, iconPath(l.Icon), x, y, size/24, width, ink)

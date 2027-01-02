@@ -30,6 +30,20 @@ const DAYS = [tr('Niedziela'), tr('Poniedziałek'), tr('Wtorek'), tr('Środa'), 
 const over = text => alert({ icon: 'timer', big: tr('Koniec'), text, full: true, sound: settings.sound || '', again: +settings.again || 0, night: !!settings.night });
 const hush = (t, text) => { if (t.rang) alert({ stop: true, text }); t.rang = false; }; // kto rusza minutnik w telefonie, ten już wie
 const ended = t => [{ id: 'end', label: tr('Skończy odliczać'), on: !!t.rang && !t.end }]; // trwa do następnego uruchomienia
+// Widok na cały panel: odliczanie, które skończy się najwcześniej, a dalej wszystkie minutniki do uruchomienia.
+function view(now, w) {
+  const all = timers.map(t => ({ id: t.id, name: t.name, left: t.end ? t.end - now : t.left, len: t.len, run: t.end > 0 })).concat({ id: own.id, name: tr('Minutnik'), left: own.end ? own.end - now : 0, len: (own.min * 60 + own.sec || 60) * 1000, run: own.end > 0 });
+  const first = all.filter(t => t.left > 0).sort((a, b) => b.run - a.run || a.left - b.left)[0], set = { kind: 'water', color: '#D9580F', fill: 0.35 }, pages = [];
+  if (first) {
+    const s = Math.ceil(first.left / 1000), long = s >= 3600, mine = first.id === own.id, key = (o, entity, what, value) => Object.assign({ press: true, entity, do: what, value }, o);
+    pages.push({ back: Object.assign({}, set, { fill: Math.ceil(Math.min(first.left / first.len, 1) * 18) / 20 }), keys: [{ big: String(Math.floor(s / 60) % 60), top: long ? Math.floor(s / 3600) + ' h' : '' }, { big: two(s % 60) }, { icon: 'timer', low: first.name },
+      key({ big: '+1', low: tr('minuta') }, first.id, 'plus'), mine ? key({ big: '+5', low: tr('minut') }, first.id, 'plus', '5') : key({ icon: first.run ? 'pause' : 'play', on: !first.run }, first.id, 'pause'), key({ icon: 'stop' }, first.id, 'reset')] });
+  }
+  const pick = timers.map(t => ({ top: t.name, big: span(Math.ceil((t.end ? t.end - now : t.left || t.len) / 1000)), press: true, on: t.end > 0, entity: t.id, do: 'toggle' }));
+  pick.push({ top: tr('Stoper'), big: span(Math.floor(w / 1000)), press: true, on: watch.run, entity: 'stopwatch', do: 'cycle' }, { top: tr('Własny'), big: span(own.end ? Math.ceil((own.end - now) / 1000) : own.min * 60 + own.sec), press: true, on: own.end > 0, entity: own.id, do: 'step' });
+  for (let i = 0; i < pick.length; i += 6) pages.push({ name: tr('Minutniki'), back: set, keys: pick.slice(i, i + 6) });
+  return { name: tr('Minutniki'), idle: !first && !watch.run, pages };
+}
 function tick() {
   const now = time.mono(), out = [], w = watch.sum + (watch.run ? now - watch.from : 0);
   out.push({ id: 'stopwatch', name: tr('Stoper'), kind: 'timer', icon: 'timer', state: watch.run ? 'on' : w ? 'info' : 'off', big: w || watch.run ? span(Math.floor(w / 1000)) : '',
@@ -48,6 +62,7 @@ function tick() {
     when: ended(own), status: own.end ? tr('Zostało ') + span(o) : tr`Ustawione ${span(o)}`,
     levels: [{ id: 'set', label: tr('Minuty'), value: own.end ? Math.floor(o / 60) : own.min, min: 0, max: 180, unit: ' min', step: 1 }],
     actions: [{ id: 'step', label: tr('Ustaw i uruchom, potem zatrzymaj') }, { id: 'toggle', label: tr('Uruchom od razu lub zatrzymaj') }, { id: 'reset', label: tr('Zatrzymaj') }] });
+  out.find(x => x.id === own.id).view = view(now, w);
   const p = time.parts(Date.now(), '');
   out.push({ id: 'date', name: tr('Data'), kind: 'value', state: 'info', icon: 'calendar', big: String(p.day), label: MONTHS[p.month - 1], status: `${DAYS[p.weekday]}, ${p.day} ${MONTHS[p.month - 1]}` });
   zones.forEach(([name, zone, id]) => { const z = time.parts(Date.now(), zone), h = `${two(z.hour)}:${two(z.minute)}`; out.push({ id, name, kind: 'value', state: 'info', icon: 'clock', big: h, detail: tr('zegar'), status: `${DAYS[z.weekday]}, ${h}` }); });
@@ -74,6 +89,7 @@ module.exports = {
     const secs = what === 'start' ? Math.min(Math.max(Math.round(+value) || 0, 0), 86399) : 0;
     if (id === own.id) {
       hush(own, tr('Minutnik'));
+      if (what === 'plus') { if (own.end) own.end = Math.min(own.end + (+value || 1) * 60000, now + 86400000); save(); return tick(); }
       if (secs) { own.min = Math.floor(secs / 60); own.sec = secs % 60; try { store.set('own', { min: own.min, sec: own.sec }); } catch (e) { /* odliczanie działa także bez zapisu */ } }
       own.end = what === 'reset' || own.end && !secs ? 0 : now + (own.min * 60 + own.sec || 60) * 1000;
       save();

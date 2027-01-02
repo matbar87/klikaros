@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"image"
 	"image/png"
 	"io"
 	"io/fs"
@@ -523,7 +524,7 @@ func (s *Server) private(m *http.ServeMux) {
 			return nil, errors.New(lang.T("niedozwolona wartość"))
 		}
 		if p.Brightness < 0 || p.Brightness > 100 || p.BrightDark < 0 || p.BrightDark > 100 || p.SleepMin < 0 || p.SaverMin < 0 || p.SaverDay < 1 || p.SaverDay > 100 || p.SaverNight < 1 || p.SaverNight > 100 ||
-			p.NightFrom < 0 || p.NightFrom > 23 || p.NightTo < 0 || p.NightTo > 23 || p.ImageSize != 0 && (p.ImageSize < 32 || p.ImageSize > 128) ||
+			p.ViewSec < -1 || p.ViewSec > 3600 || p.ViewWait < 0 || p.ViewWait > 3600 || p.NightFrom < 0 || p.NightFrom > 23 || p.NightTo < 0 || p.NightTo > 23 || p.ImageSize != 0 && (p.ImageSize < 32 || p.ImageSize > 128) ||
 			p.IconSize != 0 && (p.IconSize < 40 || p.IconSize > 80) || !(config.Fit{p.ShiftX, p.ShiftY}).OK() || slices.ContainsFunc(p.KeyFit[:], func(f config.Fit) bool { return !f.OK() }) || p.Fill != "" && p.Fill != config.FillTiles && p.Fill != config.FillOld {
 			return nil, errors.New(lang.T("niedozwolona wartość"))
 		}
@@ -749,6 +750,45 @@ func (s *Server) private(m *http.ServeMux) {
 		w.Header().Set("Cache-Control", "private, max-age=3600")
 		enc := png.Encoder{CompressionLevel: png.BestSpeed}
 		_ = enc.Encode(w, render.Key(l, min(max(n, 32), 256)))
+	})
+
+	// Gotowe widoki: lista i obrazki do galerii. Bez numeru klawisza rysuje się cały panel.
+	get("/api/views", func(r *http.Request) (any, error) {
+		e, err := s.screen(r)
+		if err != nil {
+			return nil, err
+		}
+		return e.Views(), nil
+	})
+	m.HandleFunc("GET /api/view.png", func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		num := func(k string, d int) int {
+			if n, err := strconv.Atoi(q.Get(k)); err == nil {
+				return n
+			}
+			return d
+		}
+		e, err := s.screen(r)
+		if err != nil {
+			http.Error(w, err.Error(), 400)
+			return
+		}
+		l, shape, ok := e.ViewLooks(q.Get("id"), num("sub", 0))
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		n, key := min(max(num("size", 0), 32), 256), num("key", -1)
+		var im image.Image
+		if key >= 0 && key < len(l) {
+			im = render.Key(l[key], n)
+		} else {
+			im = render.Sheet(l[:shape.Main()], shape.Cols, min(n, 96))
+		}
+		w.Header().Set("Content-Type", "image/png")
+		w.Header().Set("Cache-Control", "private, max-age=60")
+		enc := png.Encoder{CompressionLevel: png.BestSpeed}
+		_ = enc.Encode(w, im)
 	})
 
 	// Kod QR, który moduł każe zeskanować telefonem.

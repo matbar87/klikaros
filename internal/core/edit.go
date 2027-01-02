@@ -49,6 +49,7 @@ const (
 	viewParts // urządzenie i jego odczyty
 	viewPage  // dodawanie i usuwanie stron
 	viewPageRemove
+	viewReady // gotowe widoki do dodania jako strona
 )
 
 type editor struct {
@@ -178,7 +179,7 @@ func (e *Engine) editBack() {
 		e.stopEdit()
 	case viewKey, viewPage:
 		ed.show(viewHome)
-	case viewPageRemove:
+	case viewPageRemove, viewReady:
 		ed.show(viewPage)
 	case viewGroups:
 		if e.editKey() == nil {
@@ -227,7 +228,7 @@ func (e *Engine) flip(delta int) {
 }
 
 // addPage dodaje pustą stronę na końcu albo podstronę bieżącej strony i od razu ją otwiera.
-func (e *Engine) addPage(sub bool) func() {
+func (e *Engine) addPage(sub bool, view, title string) func() {
 	return func() {
 		id, shape, keys, name, n := config.NewID(), e.shape, len(e.layout.Pages[0].Keys), "", 1
 		top, at := e.group(e.page)
@@ -241,7 +242,7 @@ func (e *Engine) addPage(sub bool) func() {
 					n++
 				}
 			}
-			name = lang.T("Strona ") + fmt.Sprint(n)
+			name = cmp.Or(title, lang.T("Strona ")+fmt.Sprint(n))
 		}
 		e.savePages(func(l *config.Layout) error {
 			if sub {
@@ -254,7 +255,7 @@ func (e *Engine) addPage(sub bool) func() {
 					t.Rounds[left], t.Rounds[right] = turner("subprev"), turner("subnext")
 				}
 			}
-			l.Pages = slices.Insert(slices.Clone(l.Pages), min(at, len(l.Pages)), config.Page{ID: id, Name: name, Parent: parent, Keys: make([]*config.Key, keys)})
+			l.Pages = slices.Insert(slices.Clone(l.Pages), min(at, len(l.Pages)), config.Page{ID: id, Name: name, Parent: parent, View: view, Keys: make([]*config.Key, keys)})
 			l.Ways(shape)
 			return nil
 		}, id)
@@ -443,7 +444,7 @@ func (e *Engine) editTiles() []tile {
 	if ed.view == viewDevices || ed.view == viewParts {
 		return e.editDevices()
 	}
-	if ed.view == viewPage || ed.view == viewPageRemove {
+	if ed.view >= viewPage {
 		return e.editPages()
 	}
 	if k == nil {
@@ -524,11 +525,19 @@ func (e *Engine) editPages() []tile {
 		return []tile{{look: render.Look{State: "info", Text: e.pageName(e.page)}}, {look: render.Look{State: "info", Text: ask}}, {},
 			{look: render.Look{State: "info", Icon: "trash", Label: lang.T("Usuń"), Bg: "#A3211B", Fg: "#FFFFFF"}, do: e.removePage}}
 	}
-	out := []tile{{look: render.Look{State: "info", Text: lang.T("Dodaj stronę")}, do: e.addPage(false)}}
+	if ed.view == viewReady {
+		var out []tile
+		for _, v := range e.views() {
+			icon := map[string]string{Home: "home", playing: "note"}[v.ID]
+			out = append(out, tile{look: named(cmp.Or(icon, e.entities[v.ID].Icon), v.Name), do: e.addPage(false, v.ID, v.Name)})
+		}
+		return out
+	}
+	out := []tile{{look: render.Look{State: "info", Text: lang.T("Dodaj stronę")}, do: e.addPage(false, "", "")}, {look: render.Look{State: "info", Text: lang.T("Dodaj gotowy widok")}, do: func() { ed.show(viewReady) }}}
 	if ed.saver {
 		return out
 	}
-	out = append(out, tile{look: render.Look{State: "info", Text: lang.T("Dodaj podstronę")}, do: e.addPage(true)})
+	out = append(out, tile{look: render.Look{State: "info", Text: lang.T("Dodaj podstronę")}, do: e.addPage(true, "", "")})
 	if e.canRemove() {
 		out = append(out, tile{look: render.Look{State: "info", Icon: "trash", Label: lang.T("Usuń stronę")}, do: func() { ed.show(viewPageRemove) }})
 	}
@@ -772,12 +781,18 @@ func (e *Engine) editLooks(now time.Time) []render.Look {
 	case home:
 		pg := e.editPage()
 		out := e.fill(nil)
+		var view []render.Look // wolny klawisz należy do widoku
+		if pg.View != "" {
+			view = e.viewLooks(e.page, now)
+		}
 		for i, k := range pg.Keys {
 			if i >= len(out) {
 				break
 			}
 			if out[i] = e.resolve(k, ""); k == nil {
-				out[i] = render.Look{State: "empty", Big: "+", Theme: e.pcfg.Theme}
+				if out[i] = (render.Look{State: "empty", Big: "+", Theme: e.pcfg.Theme}); i < len(view) && view[i].View != nil {
+					out[i] = view[i]
+				}
 			}
 			// Ramki odróżniają ustawianie od zwykłej strony, a przy przenoszeniu wskazują klawisz, który się rusza.
 			out[i].Frame = ed.view == viewHome || i == ed.key && pg.ID == ed.from

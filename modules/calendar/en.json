@@ -43,5 +43,19 @@
  "Dziś jeszcze: {1}": "Left today: {1}",
  "Dziś nic więcej": "Nothing more today",
  "Wydarzenie {1}": "Event {1}",
- "Najbliższe wydarzenia": "Upcoming events"
+ "Najbliższe wydarzenia": "Upcoming events",
+ "stycznia": "January",
+ "lutego": "February",
+ "marca": "March",
+ "kwietnia": "April",
+ "maja": "May",
+ "czerwca": "June",
+ "lipca": "July",
+ "sierpnia": "August",
+ "września": "Sept.",
+ "paźdz.": "Oct.",
+ "listopada": "Nov.",
+ "grudnia": "Dec.",
+ "Następne": "Next",
+ "za": "in"
 }

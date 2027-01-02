@@ -227,12 +227,26 @@ function details(a, out) {
   ]) if (real(get(key)) || has(key) && /^current|^deterg/.test(key)) piece(k, part, icon, unit(real(get(key)), u, d));
   for (const k in CARE) { const c = (s.care || {})[k]; if (c) { const left = Math.max(0, c.tot - c.count), t = left ? tr('Zostało prań: ') + left : tr('Czas wyczyścić'); piece(k.replace('Cleaning', ''), CARE[k], 'drop', { big: Math.round(100 * c.count / c.tot) + '%', status: t, color: left ? undefined : '#A3211B' }); } }
 }
+// Widok na cały panel: woda podnosi się razem z postępem programu.
+function view(a) {
+  const s = seen[a.id] || {}, i = s.info, par = s.par || {}, k = known[a.id] || {}, run = !!i && i.mode === 'run', pause = !!i && i.mode === 'pause', on = run || pause, keys = [{ icon: 'washer', low: a.name }];
+  if (run && i.left) s.len = Math.max(s.len || 0, i.left); else if (!on) s.len = 0;
+  const key = (icon, low, id) => ({ icon, low, press: true, entity: a.id + '.' + id, do: 'run' }), deg = int(par.temp) ? unit(real(par.temp), '°') : '', rpm = int(par.spinSpeed);
+  if (!i) keys.push({ text: tr('Brak połączenia') });
+  else if (on) keys.push({ top: tr('zostało'), big: i.left ? span(i.left) : '–' }, i.end ? { top: tr('koniec'), big: clock(i.end) } : pause ? { text: tr('Pauza') } : {});
+  else keys.push({ text: s.done ? tr('Gotowe') : tr('Nie pracuje') }, {});
+  if (on) {
+    keys.push(i.program ? { top: tr('Program'), text: i.program } : {}, deg || rpm ? { big: deg || String(rpm), low: deg && rpm ? rpm + ' ' + tr('obr.') : deg ? '' : tr('obr.') } : {});
+    if (pause && k.resume) keys.push(key('play', tr('Wznów'), 'resume')); else if (run && k.pause) keys.push(key('pause', tr('Wstrzymaj'), 'pause')); else if (k.stop) keys.push(key('stop', tr('Zatrzymaj'), 'stop'));
+  }
+  return { name: a.name, idle: !on && !s.done, pages: [{ back: { kind: 'water', color: s.done ? '#1F9D55' : '#1C86D1', fill: on && s.len ? Math.round(Math.min(Math.max(1 - i.left / s.len, 0.05), 0.95) * 20) / 20 : s.done ? 0.95 : 0.15 }, keys }] };
+}
 function publish() {
   const out = [], act = [{ id: 'refresh', label: tr('Odśwież') }];
   for (const a of list || []) {
     const base = { kind: 'value', link: tr('Przez internet'), detail: KINDS[a.type].name.toLowerCase(), icon: 'washer', actions: act }, mode = ((seen[a.id] || {}).info || {}).mode;
     const event = (id, label) => ({ id, label, on: mode === id });
-    out.push(Object.assign({}, base, { id: a.id, name: a.name, when: [{ id: 'done', label: tr('Skończy program'), on: !!(seen[a.id] || {}).done }, { id: 'run', label: tr('Zacznie program'), on: !!(seen[a.id] || {}).on }, event('pause', tr('Stanie na pauzie')), event('error', tr('Zgłosi błąd'))] }, look(a)));
+    out.push(Object.assign({}, base, { id: a.id, name: a.name, view: view(a), when: [{ id: 'done', label: tr('Skończy program'), on: !!(seen[a.id] || {}).done }, { id: 'run', label: tr('Zacznie program'), on: !!(seen[a.id] || {}).on }, event('pause', tr('Stanie na pauzie')), event('error', tr('Zgłosi błąd'))] }, look(a)));
     details(a, out);
   }
   entities.set(out);

@@ -136,7 +136,7 @@ func TestThemes(t *testing.T) {
 // Ciemne tło musi być czysto czarne, bo klawisz jest mniejszy od okienka i szary kwadrat byłby widoczny.
 func TestBlack(t *testing.T) {
 	for _, th := range Themes {
-		if th.ID == "jasny" || th.ID == "piksele" {
+		if th.ID == "jasny" || th.ID == "piksele" || th.ID == "glebia" {
 			continue
 		}
 		for _, s := range []string{"off", "info", "empty"} {

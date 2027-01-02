@@ -178,6 +178,20 @@ function label(e, now) { // „14:30”, „jutro”, „pt.”, „12.01”
   return { big: away <= 0 && !e.day ? hour : day, long: e.day ? day : `${day} ${hour}`, away };
 }
 
+const MONTHS = [tr('stycznia'), tr('lutego'), tr('marca'), tr('kwietnia'), tr('maja'), tr('czerwca'), tr('lipca'), tr('sierpnia'), tr('września'), tr('paźdz.'), tr('listopada'), tr('grudnia')];
+// Widok na cały panel: data, najbliższe wydarzenie i trzy następne.
+function view(next, first, now) {
+  const p = time.parts(now, ''), rest = next.filter(e => e !== first), key = e => ({ top: e.at <= now && !e.day ? tr('teraz') : label(e, now).long, text: e.title });
+  const back = { kind: 'tint', color: '#8C3B4A' }, keys = [{ top: SHORT[p.weekday], big: String(p.day), low: MONTHS[p.month - 1] }];
+  if (first) {
+    const l = label(first, now), left = Math.ceil((first.at - now) / 60000), live = left <= 0 && !first.day;
+    keys.push({ text: first.title, color: '#FFD9A0' }, live ? { big: tr('teraz') } : first.day || left >= 720 ? { text: l.long } : { top: tr('za'), big: left < 60 ? left + ' min' : Math.round(left / 60) + ' h', low: l.big });
+  } else keys.push({ text: tr('Brak wydarzeń') }, {});
+  const pages = [{ back, keys: keys.concat(rest.slice(0, 3).map(key)) }];
+  if (rest.length > 3) pages.push({ name: tr('Następne'), back, keys: rest.slice(3, 9).map(key) });
+  return { name: tr('Kalendarz'), idle: !first, pages };
+}
+
 function show() {
   if (!cals.length) return;
   const now = Date.now(), next = list.filter(e => e.end > now || e.at > now), out = [], old = cals.every(c => c.error) && !list.length;
@@ -189,6 +203,7 @@ function show() {
   const today = next.filter(e => label(e, now).away <= 0).length;
   ent('today', tr('Wydarzenia dziś'), { of: 'next', skip: true, big: String(today), label: tr('dziś'), status: today ? tr`Dziś jeszcze: ${today}` : tr('Dziś nic więcej') });
   for (let i = 0; i < 5; i++) one('e' + i, tr`Wydarzenie ${i + 1}`, next[i], { of: 'next', skip: i > 0 && !next[i] });
+  out[0].view = view(next, first, now);
   entities.set(out);
   boards.set('plan', tr('Kalendarz'), { title: tr('Najbliższe wydarzenia'), note: '', items: next.slice(0, 6).map(e => ({ icon: 'calendar', big: label(e, now).long, label: e.title })) });
   const min = +settings.remind || 0;

@@ -836,9 +836,7 @@ func TestTimer(t *testing.T) {
 		t.Errorf("po wyzerowaniu: %+v", x)
 	}
 	r.until("koniec minutnika", func() bool { return r.ent("timer:t.Herbata").State == "off" })
-	if !r.alerted("Herbata") {
-		t.Error("brak powiadomienia na panelu")
-	}
+	r.until("przypomnienie Herbata", func() bool { return r.alerted("Herbata") })
 	r.do("timer:t.Makaron", "pause", "")
 	r.do("timer:t.Makaron", "plus", "")
 	r.do("timer:t.Makaron", "pause", "")
@@ -890,9 +888,7 @@ func TestKnobTimer(t *testing.T) {
 	r.until("herbata", func() bool { return r.ent("timer:t.Herbata").Big == "4:00" })
 	r.do(id, "start", "1")
 	r.until("koniec", func() bool { return r.ent(id).State == "info" })
-	if !r.alerted("Minutnik") {
-		t.Error("brak powiadomienia")
-	}
+	r.until("przypomnienie Minutnik", func() bool { return r.alerted("Minutnik") })
 	// Ponowne uruchomienie modułu, np. po zmianie języka, nie gubi odliczania ani stopera.
 	r.do(id, "start", "90")
 	r.do("timer:t.Makaron", "toggle", "")
@@ -917,9 +913,7 @@ func TestCalendar(t *testing.T) {
 		t.Fatal(err)
 	}
 	r.until("wydarzenie", func() bool { return r.ent("calendar:next").Label == "Dentysta" })
-	if !r.alerted("Dentysta") {
-		t.Error("brak przypomnienia")
-	}
+	r.until("przypomnienie Dentysta", func() bool { return r.alerted("Dentysta") })
 	r.until("lista wydarzeń", func() bool { // przypomnienie zasłania na chwilę ekran
 		s := r.screen("calendar:next")
 		return strings.Contains(s, "Dentysta [dziś "+at.In(r.e.Zone()).Format("15:04")+"]") || strings.Contains(s, "Dentysta [jutro ")

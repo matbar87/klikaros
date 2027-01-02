@@ -119,6 +119,9 @@ A panel named "Kitchen" opens at `http://klikaros-kitchen.local`, and `http://kl
 
 - **Keys** show the state of your devices. For every state you can change the icon, text and colours, upload your own icon
   (PNG, JPG or SVG) and choose one of the icon themes.
+- **Ready-made views** for the whole panel: today, weather, air quality, calendar, departures, waste collection, timers, washing machine, air conditioning and music with its cover.
+  Add them in *Layout*, *Add ready-made views*. The large knob goes through views and subpages, and the others control what you see.
+  Views can change by themselves at a set interval, on pages or as the screensaver. They wait while someone uses the panel.
 - **Round buttons and knobs** change pages and brightness by default. You can assign something else to each of them,
   for one page or for all.
 - **Touch screen:** swipe left or right to change the page, up or down to change the subpage. Holding works as on a key.

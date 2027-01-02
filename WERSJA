@@ -1,3 +1,10 @@
+2.7.0
+- Gotowe widoki na cały panel: Dziś, muzyka z okładką, klimatyzacja, a po aktualizacji modułów także pogoda, powietrze, kalendarz, odjazdy, śmieci, minutniki i pralka. Dodasz je w Układzie przyciskiem „Dodaj gotowe widoki” albo na samym panelu.
+- Przyciski na widokach działają. Duże pokrętło przechodzi po widokach i podstronach, lewe i prawe sterują tym, co widać, na przykład głośnością i utworami.
+- Widoki mogą zmieniać się same co ustalony czas, na stronach albo jako wygaszacz. Gdy ktoś używa panelu, czekają.
+- Alarmy i koniec minutnika mają nowe plansze na cały panel.
+- Nowy motyw ikon „Głębia”, a motywy Klasyczny, Dwa tony, Kolorowy i Jasny mają delikatne przejścia kolorów. Motyw wybierzesz w Układzie.
+
 2.6.0
 - Noc ustawia się w jednym miejscu: System, Noc. Te same godziny obowiązują panel, wygaszacz i sygnały z reguł.
 - Panel może sam ściemniać się w nocy. Pokrętło jasności zmienia wtedy jasność nocną, a dzienna zostaje bez zmian.

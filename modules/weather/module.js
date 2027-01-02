@@ -39,7 +39,7 @@ async function refresh() {
     }
     data = await get(`https://api.open-meteo.com/v1/forecast?latitude=${place.lat}&longitude=${place.lon}&timezone=auto&forecast_days=6` +
       '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day' +
-      '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max');
+      '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&hourly=temperature_2m,weather_code,is_day&forecast_hours=12');
     at = Date.now();
     publish();
     return true;
@@ -48,6 +48,21 @@ async function refresh() {
     if (Date.now() - at > 3 * 3600000) publish(true);
     return false;
   }
+}
+
+// Widok na cały panel: teraz i najbliższe godziny, kolejne dni, szczegóły.
+function view(c, d, now) {
+  const mins = s => +s.slice(11, 13) * 60 + +s.slice(14, 16), t = mins(c.time), rise = (d.sunrise || [])[0], set = (d.sunset || [])[0], near = s => s && Math.abs(mins(s) - t) < 50;
+  const hour = near(rise) || near(set) ? 1 : c.is_day ? 2 : 0, h = data.hourly || {}, next = [3, 6, 9].filter(i => (h.time || [])[i]);
+  const back = { kind: 'sky', sky: now[1], hour, line: next.length > 2 ? next.map(i => h.temperature_2m[i]).join(',') : '' }, plain = Object.assign({ plain: true }, back);
+  const rain = d.precipitation_probability_max[0] || 0;
+  const pages = [
+    { back, keys: [{}, { big: deg(c.temperature_2m), low: place.name }, { text: now[2], low: tr('czuć ') + deg(c.apparent_temperature) }].concat(next.map(i => ({ top: h.time[i].slice(11, 16), icon: sky(h.weather_code[i], !h.is_day[i])[1], night: !h.is_day[i], big: deg(h.temperature_2m[i]) }))) },
+    { name: tr('Kolejne dni'), auto: true, back: plain, keys: d.time.slice(0, 6).map((x, i) => ({ top: i === 0 ? tr('Dziś') : i === 1 ? tr('Jutro') : DAYS[new Date(x + 'T12:00:00Z').getUTCDay()], icon: sky(d.weather_code[i])[1], big: `${deg(d.temperature_2m_min[i]).replace('°', '')}/${deg(d.temperature_2m_max[i])}` })) },
+    { name: tr('Szczegóły'), back: plain, keys: [{ icon: 'drop', big: rain + '%', low: tr('deszcz'), bar: Math.max(rain / 100, 0.01) }, { icon: 'wind', big: String(Math.round(c.wind_speed_10m)), low: 'km/h' }, { icon: 'drop', big: c.relative_humidity_2m + '%', low: tr('wilgotność') }]
+      .concat(rise && set ? [{ icon: 'sun', big: rise.slice(11, 16), low: tr('wschód') }, { icon: 'moon', big: set.slice(11, 16), low: tr('zachód'), night: true }] : [], [{ icon: 'thermometer', big: deg(c.apparent_temperature), low: tr('odczuwalna') }]) }
+  ];
+  return { name: tr('Pogoda'), pages };
 }
 
 function publish(old) {
@@ -70,6 +85,7 @@ function publish(old) {
   add('rain', tr('Szansa deszczu dziś'), tr('Deszcz'), 'rain', (d.precipitation_probability_max[0] || 0) + '%', (d.precipitation_probability_max[0] || 0) + '%');
   add('sky', tr('Niebo teraz'), deg(c.temperature_2m), now[1], '', now[2], { skip: true });
   for (const x of skies) add(...x);
+  out[0].view = view(c, d, now);
   entities.set(out);
   boards.set('forecast', tr('Pogoda'), { title: `${place.name}: ${deg(c.temperature_2m)}, ${now[2].toLowerCase()}`, items, note: tr`Stan z godziny ${c.time.slice(11, 16)}. Dane: Open-Meteo` });
   if (!old) status(`${place.name}${place.region ? ', ' + place.region : ''}: ${deg(c.temperature_2m)}`);

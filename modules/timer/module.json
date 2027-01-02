@@ -1,7 +1,7 @@
 {
   "id": "timer",
   "name": "Czas",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "api": 14,
   "icon": "timer",
   "description": "Stoper, minutniki, data i zegary świata.",

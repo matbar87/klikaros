@@ -44,5 +44,13 @@
  "Za ": "In ",
  " dni": " days",
  "Stan z godziny {1}. Dane: Open-Meteo": "As of {1}. Data: Open-Meteo",
- "Nie udało się odświeżyć pogody": "Could not refresh the weather"
+ "Nie udało się odświeżyć pogody": "Could not refresh the weather",
+ "Kolejne dni": "Next days",
+ "Szczegóły": "Details",
+ "czuć ": "feels ",
+ "deszcz": "rain",
+ "odczuwalna": "feels like",
+ "wilgotność": "humidity",
+ "wschód": "sunrise",
+ "zachód": "sunset"
 }
