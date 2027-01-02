@@ -536,8 +536,11 @@ func (s *Server) private(m *http.ServeMux) {
 		if !render.ThemeOK(p.Theme) {
 			return nil, errors.New(lang.T("nie ma takiego motywu"))
 		}
-		if sent.Brightness != nil || sent.BrightnessNight != nil {
-			e.ForgetBrightness()
+		if sent.Brightness != nil {
+			e.ForgetBrightness(false)
+		}
+		if sent.BrightnessNight != nil {
+			e.ForgetBrightness(true)
 		}
 		if err := s.Cfg.Update(func(c *config.Config) error {
 			at, ok := c.Of(e.ID)

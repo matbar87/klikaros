@@ -28,6 +28,7 @@ const MONTHS = [tr('stycznia'), tr('lutego'), tr('marca'), tr('kwietnia'), tr('m
 const DAYS = [tr('Niedziela'), tr('Poniedziałek'), tr('Wtorek'), tr('Środa'), tr('Czwartek'), tr('Piątek'), tr('Sobota')];
 
 const over = text => alert({ icon: 'timer', big: tr('Koniec'), text, full: true, sound: settings.sound || '', again: +settings.again || 0, night: !!settings.night });
+const hush = (t, text) => { if (t.rang) alert({ stop: true, text }); t.rang = false; }; // kto rusza minutnik w telefonie, ten już wie
 const ended = t => [{ id: 'end', label: tr('Skończy odliczać'), on: !!t.rang && !t.end }]; // trwa do następnego uruchomienia
 function tick() {
   const now = time.mono(), out = [], w = watch.sum + (watch.run ? now - watch.from : 0);
@@ -72,7 +73,7 @@ module.exports = {
     }
     const secs = what === 'start' ? Math.min(Math.max(Math.round(+value) || 0, 0), 86399) : 0;
     if (id === own.id) {
-      own.rang = false;
+      hush(own, tr('Minutnik'));
       if (secs) { own.min = Math.floor(secs / 60); own.sec = secs % 60; try { store.set('own', { min: own.min, sec: own.sec }); } catch (e) { /* odliczanie działa także bez zapisu */ } }
       own.end = what === 'reset' || own.end && !secs ? 0 : now + (own.min * 60 + own.sec || 60) * 1000;
       save();
@@ -80,7 +81,7 @@ module.exports = {
     }
     const t = timers.find(x => x.id === id);
     if (!t) return;
-    t.rang = false;
+    hush(t, t.name);
     const on = t.end > 0, left = on ? t.end - now : t.left;
     if (secs) { t.end = now + secs * 1000; t.left = 0; }
     else if (what === 'plus') { if (on || !left) t.end = now + Math.min(left + 60000, 86400000); else t.left = left + 60000; }

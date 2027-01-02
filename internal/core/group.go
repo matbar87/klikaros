@@ -143,6 +143,7 @@ func (e *Engine) SetProvider(module string, p Provider) {
 	}
 	e.mu.Lock()
 	set(e)
+	e.dropRings(func(r *ring) bool { return r.From == module && module != "" }) // np. po zmianie ustawień modułu
 	if p == nil {
 		e.keep(module, nil)
 	}

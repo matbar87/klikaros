@@ -384,7 +384,7 @@ func (r *Runtime) bind(settings map[string]any) {
 	r.bindCrypto()
 	r.bindTime()
 	r.bindPlayers()
-	set("alert", func(a core.Alert) { r.host.Alert(a) })
+	set("alert", func(a core.Alert) { a.From = id; r.host.Alert(a) })
 	set("store", map[string]any{
 		"get": func(k string) any { return r.store[k] },
 		"set": func(k string, v goja.Value) {

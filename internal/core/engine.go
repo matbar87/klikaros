@@ -102,7 +102,7 @@ type Engine struct {
 	wipe    bool          // zmienił się rozmiar obrazków, więc trzeba zmazać resztki starych
 	version int
 	subs    *listeners
-	bright  *time.Timer // jasność czeka na zapis
+	bright  [2]*time.Timer // jasność dzienna i nocna, które czekają na zapis
 
 	dirty chan struct{}
 
@@ -174,8 +174,11 @@ func (e *Engine) reload() {
 	if e.page < len(e.layout.Pages) {
 		id = e.layout.Pages[e.page].ID
 	}
-	if e.bright != nil {
-		p.Panel.Brightness, p.Panel.BrightDark = e.pcfg.Brightness, e.pcfg.BrightDark
+	if e.bright[0] != nil {
+		p.Panel.Brightness = e.pcfg.Brightness
+	}
+	if e.bright[1] != nil {
+		p.Panel.BrightDark = e.pcfg.BrightDark
 	}
 	was, is := e.pcfg, *p.Panel
 	format := was.ImageSize != is.ImageSize || !samePtr(was.Rotate, is.Rotate) || was.Fill != is.Fill || was.IconSize != is.IconSize || was.ShiftX != is.ShiftX || was.ShiftY != is.ShiftY || was.KeyFit != is.KeyFit || e.shape != p.Shape
@@ -738,19 +741,25 @@ type Alert struct {
 	Sound string `json:"sound,omitempty"` // głośnik, który zagra sygnał
 	Again int    `json:"again,omitempty"` // powtarzaj go co tyle minut, aż ktoś zareaguje
 	Night bool   `json:"night,omitempty"` // sygnał także w nocy
+	Stop  bool   `json:"stop,omitempty"`  // nie pokazuj nic, tylko przestań powtarzać sygnał komunikatu o tej treści
+	From  string `json:"-"`               // moduł, od którego przyszedł
 	Ring  bool   `json:"ring,omitempty"`  // dla pozostałych paneli: pierwsze naciśnięcie czegokolwiek ma uciszyć sygnał
 	Blink string `json:"blink,omitempty"` // klawisz tego urządzenia ma potem migać, aż ktoś go naciśnie
 }
 
 // Alert budzi panel i miga komunikatem przez minutę albo do naciśnięcia czegokolwiek.
 func (e *Engine) Alert(a Alert) {
+	if a.Stop {
+		e.unring(a)
+		return
+	}
 	a.Again = min(max(a.Again, 0), 60)
 	if a.Sound == "" {
 		e.announce(a)
 		return
 	}
 	e.mu.Lock()
-	e.rings = slices.DeleteFunc(e.rings, func(r *ring) bool { return r.rule == "" && r.Text == a.Text })
+	e.rings = slices.DeleteFunc(e.rings, func(r *ring) bool { return r.rule == "" && r.From == a.From && r.Text == a.Text })
 	e.startRing(a, "", time.Now())
 	e.mu.Unlock()
 	e.announce(a)
@@ -1904,10 +1913,14 @@ func brightness(v int) Level {
 
 // saveBrightness zapisuje jasność dopiero po chwili spokoju, żeby kręcenie nie męczyło karty.
 func (e *Engine) saveBrightness(v int, dark bool) {
+	at := &e.bright[0]
+	if dark {
+		at = &e.bright[1]
+	}
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	if e.bright != nil {
-		e.bright.Stop()
+	if *at != nil {
+		(*at).Stop()
 	}
 	var t *time.Timer
 	t = time.AfterFunc(5*time.Second, func() {
@@ -1922,21 +1935,25 @@ func (e *Engine) saveBrightness(v int, dark bool) {
 			log.Printf(lang.T("zapis jasności: %v"), err)
 		}
 		e.mu.Lock()
-		if e.bright == t {
-			e.bright = nil
+		if *at == t {
+			*at = nil
 		}
 		e.mu.Unlock()
 	})
-	e.bright = t
+	*at = t
 }
 
 // ForgetBrightness odwołuje zapis jasności z pokrętła, bo właśnie ustawiła ją przeglądarka.
-func (e *Engine) ForgetBrightness() {
+func (e *Engine) ForgetBrightness(dark bool) {
+	at := &e.bright[0]
+	if dark {
+		at = &e.bright[1]
+	}
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	if e.bright != nil {
-		e.bright.Stop()
-		e.bright = nil
+	if *at != nil {
+		(*at).Stop()
+		*at = nil
 	}
 }
 
@@ -1952,7 +1969,7 @@ func (e *Engine) Idle(d time.Duration) bool {
 	}
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	if time.Since(e.lastInput) < d || e.takeover != nil || e.alert != nil || e.offs.any() {
+	if time.Since(e.lastInput) < d || e.takeover != nil || e.alert != nil || len(e.rings) > 0 || e.offs.any() {
 		return false
 	}
 	for _, x := range e.entities {

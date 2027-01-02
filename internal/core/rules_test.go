@@ -1,6 +1,7 @@
 package core
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -424,6 +425,46 @@ func TestRuleAgain(t *testing.T) {
 	}
 }
 
+// Sygnał kończy się też, gdy zniknie reguła albo moduł, a drugi ekran się o tym dowiaduje.
+func TestRingEnds(t *testing.T) {
+	e, m, _ := setup(t, true)
+	s := config.Screen{ID: "b", Name: "B", Kind: config.AKP153, Panel: config.Default().Panel}
+	s.Layout = config.NewLayout(s.Shape())
+	if err := e.Cfg.Update(func(c *config.Config) error { c.Screens = []config.Screen{s}; return nil }); err != nil {
+		t.Fatal(err)
+	}
+	x := e.Open("b")
+	defer e.Drop("b")
+	both := func(want bool) {
+		t.Helper()
+		until(t, fmt.Sprint("sygnał ", want), func() bool { return e.View().Ring == want && x.View().Ring == want })
+	}
+	a := Alert{From: "m", Text: "Herbata", Sound: "m:glosnik", Again: 1, Night: true}
+	e.Alert(a)
+	both(true)
+	if e.Idle(0) {
+		t.Error("automatyczna aktualizacja przerwałaby sygnał")
+	}
+	e.Alert(Alert{From: "m", Text: "Makaron", Stop: true}) // inny minutnik
+	time.Sleep(30 * time.Millisecond)
+	both(true)
+	e.Alert(Alert{From: "m", Text: "Herbata", Stop: true})
+	both(false)
+	e.Alert(a)
+	both(true)
+	e.SetProvider("m", m) // ustawienia modułu się zmieniły
+	both(false)
+	e.say(Entity{ID: "okno", Name: "Okno", State: "off"})
+	r := config.Rule{ID: "a", When: config.When{Entity: "m:okno", Is: "on"}, Sound: "m:glosnik", Again: 1, Night: true, Steps: step("swiec")}
+	ruled(t, e, r)
+	e.say(Entity{ID: "okno", Name: "Okno", State: "on"})
+	both(true)
+	e.Reload() // zapis czegoś innego go nie przerywa
+	both(true)
+	ruled(t, e)
+	both(false)
+}
+
 // Nocna jasność panelu: pokrętło zmienia tę, którą widać, a godziny są wspólne dla ekranów.
 func TestNightLight(t *testing.T) {
 	e, _, _ := setup(t, true)
@@ -458,6 +499,11 @@ func TestNightLight(t *testing.T) {
 	}
 	if v := e.View(); v.Light != 70 || v.Dark != 30 || e.Brightness() != 30 {
 		t.Errorf("po pokrętle: %d %d", v.Light, v.Dark)
+	}
+	e.ForgetBrightness(false) // przeglądarka zmienia dzienną, a nocna z pokrętła ma zostać
+	e.Reload()
+	if v := e.Brightness(); v != 30 {
+		t.Errorf("nocna przepadła: %d", v)
 	}
 }
 

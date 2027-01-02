@@ -32,12 +32,46 @@ func (e *Engine) stopRing(rule string) {
 	e.dropRings(func(r *ring) bool { return r.rule == rule })
 }
 
+// dropRings usuwa wybrane sygnały, a po ostatnim daje znać pozostałym ekranom; wymaga trzymania mu.
 func (e *Engine) dropRings(f func(*ring) bool) {
 	n := len(e.rings)
 	if e.rings = slices.DeleteFunc(e.rings, f); n > 0 && len(e.rings) == 0 {
-		e.ringing = false // na pozostałych ekranach pierwsze naciśnięcie nic już nie zmieni
+		e.ringing = false
 		e.touch()
+		go e.rung()
 	}
+}
+
+// rung mówi wszystkim ekranom i panelom, że sygnał się już nie powtarza. Komunikat na ekranie zostaje.
+func (e *Engine) rung() {
+	e.mu.Lock()
+	again := len(e.rings) > 0 // w międzyczasie zaczął się następny
+	e.mu.Unlock()
+	if again {
+		return
+	}
+	for _, x := range append(e.others(), e) {
+		x.mu.Lock()
+		if x.ringing {
+			x.ringing = false
+			x.touch()
+		}
+		x.mu.Unlock()
+	}
+	if e.Relay != nil {
+		e.Relay(&Alert{Stop: true})
+	}
+}
+
+// unring kończy powtarzanie na życzenie modułu albo panelu głównego.
+func (e *Engine) unring(a Alert) {
+	if a.From == "" {
+		e.rung()
+		return
+	}
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.dropRings(func(r *ring) bool { return r.From == a.From && (a.Text == "" || r.Text == a.Text) })
 }
 
 // ringDue gra sygnały, na które nikt nie zareagował; wymaga trzymania mu.

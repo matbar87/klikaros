@@ -49,9 +49,10 @@ func (e *Engine) setRules(list []config.Rule, joined bool) {
 	old := e.rules
 	e.rules = nil
 	if joined { // moduły i reguły działają na panelu głównym
+		e.dropRings(func(*ring) bool { return true })
 		return
 	}
-	e.rings = slices.DeleteFunc(e.rings, func(x *ring) bool { // zmieniona albo usunięta reguła milknie
+	e.dropRings(func(x *ring) bool { // zmieniona albo usunięta reguła milknie
 		i := slices.IndexFunc(list, func(r config.Rule) bool { return r.ID == x.rule })
 		was := slices.IndexFunc(old, func(r *rule) bool { return r.ID == x.rule })
 		return x.rule != "" && (i < 0 || was < 0 || !reflect.DeepEqual(list[i], old[was].Rule))
