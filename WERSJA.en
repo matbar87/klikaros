@@ -1,3 +1,10 @@
+2.6.0
+- Night is set in one place: System, Night. The same hours apply to the panel, the screensaver and chimes from rules.
+- The panel can dim itself at night. The brightness knob then changes the night brightness and leaves the daytime one alone.
+- A rule can repeat its chime every 1, 2, 5 or 10 minutes until someone presses anything on the panel. It also stops when the reason is gone, and after an hour at the latest.
+- A finished timer fills the whole panel: its name in huge letters and “Done” below.
+- A timer can play a chime on a speaker. Choose it in the Store, in the Time module, once the module is updated to 1.5.0.
+
 2.5.0
 - A new Rules tab: when something happens, the panel can show a message, blink a key, play a chime on a speaker or run commands. For example, the washer finishes, Sonos plays a chime and the washer's key blinks until someone presses it.
 - A rule can react to turning on and off, temperature and other numbers, a lost connection, and events from modules such as the end of a wash or someone coming home. The condition can also have to last, for example 10 minutes.

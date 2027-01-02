@@ -65,6 +65,7 @@ type Engine struct {
 	takeover    *Looks
 	calib       *Calib
 	alert       *Looks // przypomnienie z modułu; znika po naciśnięciu czegokolwiek
+	alertFull   bool   // zajmuje cały ekran
 	alertEnd    time.Time
 	alertOf     string // urządzenie, którego klawisz też miga
 	asleep      bool
@@ -110,9 +111,11 @@ type Engine struct {
 	stop   func()
 	raw    map[string]*rawList
 
-	rules  []*rule              // tylko w głównym ekranie
-	blinks map[string]bool      // urządzenia, których klawisz miga
-	born   map[string]time.Time // kiedy moduł zaczął pracę
+	rules   []*rule              // tylko w głównym ekranie
+	blinks  map[string]bool      // urządzenia, których klawisz miga
+	ringing bool                 // sygnał się powtarza, aż ktoś zareaguje
+	rings   []*ring              // tylko w głównym ekranie
+	born    map[string]time.Time // kiedy moduł zaczął pracę
 }
 
 // hold to wciśnięty klawisz, który ma też działanie po przytrzymaniu.
@@ -172,7 +175,7 @@ func (e *Engine) reload() {
 		id = e.layout.Pages[e.page].ID
 	}
 	if e.bright != nil {
-		p.Panel.Brightness = e.pcfg.Brightness
+		p.Panel.Brightness, p.Panel.BrightDark = e.pcfg.Brightness, e.pcfg.BrightDark
 	}
 	was, is := e.pcfg, *p.Panel
 	format := was.ImageSize != is.ImageSize || !samePtr(was.Rotate, is.Rotate) || was.Fill != is.Fill || was.IconSize != is.IconSize || was.ShiftX != is.ShiftX || was.ShiftY != is.ShiftY || was.KeyFit != is.KeyFit || e.shape != p.Shape
@@ -204,10 +207,21 @@ func (e *Engine) glow() int {
 	case e.asleep:
 		return 0
 	case e.saver && e.unlocking == nil && e.takeover == nil && e.alert == nil && e.overlay == nil && e.edit == nil && e.calib == nil:
-		if e.pcfg.Night(time.Now().In(e.loc).Hour()) {
+		if e.night() {
 			return e.pcfg.SaverNight
 		}
 		return e.pcfg.SaverDay
+	}
+	return e.light()
+}
+
+// night mówi, czy jest teraz noc; wymaga trzymania mu.
+func (e *Engine) night() bool { return e.pcfg.Night(time.Now().In(e.loc).Hour()) }
+
+// light to jasność panelu na tę porę; wymaga trzymania mu.
+func (e *Engine) light() int {
+	if e.pcfg.BrightDark > 0 && e.night() {
+		return e.pcfg.BrightDark
 	}
 	return e.pcfg.Brightness
 }
@@ -265,7 +279,7 @@ func (e *Engine) refreshCore() {
 		Levels: []Level{{ID: "@page", Label: lang.T("Przełączanie stron")}, {ID: "@sub", Label: lang.T("Przełączanie podstron")}}})
 	add(Entity{ID: "panel", Name: "Panel", Kind: "panel", State: "info", Icon: "sun", Label: lang.T("Jasność"),
 		Actions: []Choice{{ID: "sleep", Label: lang.T("Wygaś ekrany")}, {ID: "saver", Label: lang.T("Włącz wygaszacz")}, {ID: "setup", Label: lang.T("Ustaw klawisze na panelu")}},
-		Levels:  []Level{brightness(e.pcfg.Brightness)}}.withTurns())
+		Levels:  []Level{brightness(e.light())}}.withTurns())
 	add(Entity{ID: "lights", Name: lang.T("Zgaś światła"), Kind: "scene", State: "info", Icon: "power",
 		Actions: []Choice{{ID: "run", Label: lang.T("Zgaś wszystkie lampy")}}})
 	lock := Entity{ID: "lock", Name: lang.T("Blokada panelu"), Kind: "button", State: "info", Icon: "lock", Label: lang.T("Zablokuj"), Status: lang.T("Wyłączona"), Actions: []Choice{{ID: "lock", Label: lang.T("Zablokuj panel")}}}
@@ -518,6 +532,16 @@ func (e *Engine) current(now time.Time) []render.Look {
 				l[i].State = "off"
 			}
 		}
+		if c, r := e.shape.Cols, e.shape.Rows; e.alertFull && c >= 3 && r >= 2 { // na większym ekranie miga też reszta klawiszy
+			out := make([]render.Look, e.shape.Keys())
+			for i := range out {
+				out[i] = render.Look{State: l[0].State, Theme: l[0].Theme}
+			}
+			for i, x := range l {
+				out[((r-2)/2+i/3)*c+(c-3)/2+i%3] = x
+			}
+			return out
+		}
 		return e.near(l)
 	}
 	if e.calib != nil {
@@ -578,6 +602,9 @@ type View struct {
 	Saver    bool          `json:"saver,omitempty"`
 	Locked   bool          `json:"locked,omitempty"`
 	Editing  bool          `json:"editing,omitempty"` // trwa ustawianie na panelu
+	Light    int           `json:"light"`             // jasność w dzień
+	Dark     int           `json:"dark,omitempty"`    // i w nocy, jeśli jest inna
+	Ring     bool          `json:"ring,omitempty"`    // sygnał się powtarza
 	Layout   int           `json:"layout"`            // zmienia się, gdy układ zapisano na panelu
 	Calib    *Calib        `json:"calib,omitempty"`
 }
@@ -585,7 +612,7 @@ type View struct {
 func (e *Engine) View() View {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	v := View{Version: e.version, Page: e.layout.Pages[e.page].ID, Looks: e.current(time.Now()), Asleep: e.asleep, Takeover: e.takeover != nil, Saver: e.saver, Locked: e.locked, Editing: e.edit != nil, Layout: e.layoutRev}
+	v := View{Version: e.version, Page: e.layout.Pages[e.page].ID, Looks: e.current(time.Now()), Asleep: e.asleep, Takeover: e.takeover != nil, Saver: e.saver, Locked: e.locked, Editing: e.edit != nil, Layout: e.layoutRev, Light: e.pcfg.Brightness, Dark: e.pcfg.BrightDark, Ring: e.ringing}
 	if v.Takeover {
 		v.Looks = make([]render.Look, e.shape.Keys()) // kod dostępu nie może trafić do przeglądarki
 	}
@@ -707,51 +734,108 @@ type Alert struct {
 	Big  string `json:"big"`
 	Text string `json:"text"`
 
+	Full  bool   `json:"full,omitempty"`  // wielki napis na wszystkich klawiszach
+	Sound string `json:"sound,omitempty"` // głośnik, który zagra sygnał
+	Again int    `json:"again,omitempty"` // powtarzaj go co tyle minut, aż ktoś zareaguje
+	Night bool   `json:"night,omitempty"` // sygnał także w nocy
+	Ring  bool   `json:"ring,omitempty"`  // dla pozostałych paneli: pierwsze naciśnięcie czegokolwiek ma uciszyć sygnał
 	Blink string `json:"blink,omitempty"` // klawisz tego urządzenia ma potem migać, aż ktoś go naciśnie
 }
 
 // Alert budzi panel i miga komunikatem przez minutę albo do naciśnięcia czegokolwiek.
 func (e *Engine) Alert(a Alert) {
+	a.Again = min(max(a.Again, 0), 60)
+	if a.Sound == "" {
+		e.announce(a)
+		return
+	}
+	e.mu.Lock()
+	e.rings = slices.DeleteFunc(e.rings, func(r *ring) bool { return r.rule == "" && r.Text == a.Text })
+	e.startRing(a, "", time.Now())
+	e.mu.Unlock()
+	e.announce(a)
+	go func() {
+		if err := e.chime(a); err != nil {
+			log.Printf(lang.T("sygnał: %v"), err)
+		}
+	}()
+}
+
+// announce pokazuje komunikat na wszystkich ekranach i panelach, bez sygnału.
+func (e *Engine) announce(a Alert) {
+	a.Ring = a.Ring || a.Sound != "" && a.Again > 0
+	a.Sound = "" // gra tylko panel główny
 	if e.Relay != nil {
 		e.Relay(&a)
 	}
 	if a.Blink != "" {
 		e.startBlink(a.Blink)
 	}
+	if a.Ring {
+		for _, x := range append(e.others(), e) {
+			x.mu.Lock()
+			x.ringing = true
+			x.touch()
+			x.mu.Unlock()
+		}
+	}
 	if a.Big == "" && a.Text == "" {
 		return
 	}
-	l := Looks{{Icon: a.Icon}, {Big: a.Big}}
-	row := 3
-	words := strings.Fields(a.Text)
-	if n := len([]rune(a.Text)); n <= 20 { // krótki mieści się obok ikony: „Minutnik”, „Koniec”
-		l[1], l[2], words = render.Look{Text: a.Text}, render.Look{Big: a.Big}, nil
-		if n <= 9 {
-			l[1] = render.Look{Big: a.Text}
-		}
-	}
-	for _, w := range words { // dłuższy zajmuje dolne trzy klawisze
-		switch {
-		case l[row].Big == "":
-			l[row].Big = w
-		case len([]rune(l[row].Big+w)) < 9 || row == 5:
-			l[row].Big += " " + w
-		default:
-			row++
-			l[row].Big = w
-		}
-	}
+	l := a.looks()
 	for _, x := range append(e.others(), e) {
 		x.mu.Lock()
 		o := l
 		for i := range o {
 			o[i].Theme = x.pcfg.Theme
 		}
-		x.alert, x.alertEnd, x.alertOf = &o, time.Now().Add(time.Minute), a.Blink
+		x.alert, x.alertFull, x.alertEnd, x.alertOf = &o, a.Full, time.Now().Add(time.Minute), a.Blink
 		x.touch()
 		x.mu.Unlock()
 		x.Wake()
 	}
+}
+
+// looks rozkłada komunikat na sześć klawiszy.
+func (a Alert) looks() Looks {
+	l := Looks{{Icon: a.Icon}, {Big: a.Big}}
+	words := func(s string, row int) {
+		for last, list := row+2, strings.Fields(s); len(list) > 0; list = list[1:] {
+			w := list[0]
+			switch {
+			case l[row].Big == "":
+				l[row].Big = w
+			case len([]rune(l[row].Big+w)) < 9 || row == last:
+				l[row].Big += " " + w
+			default:
+				row++
+				l[row].Big = w
+			}
+		}
+	}
+	if a.Full { // u góry nazwa, pod nią „Koniec”
+		l = Looks{}
+		for i, s := range []string{a.Text, a.Big} {
+			if c := render.Spread(s, 3); c != nil {
+				copy(l[3*i:], c)
+			} else {
+				words(s, 3*i)
+				for j := 3 * i; j < 3*i+3; j++ { // długie słowa dzielą się na wiersze
+					l[j].Text, l[j].Big = l[j].Big, ""
+				}
+			}
+		}
+		return l
+	}
+	if n := len([]rune(a.Text)); n <= 20 { // krótki mieści się obok ikony: „Minutnik”, „Koniec”
+		l[1], l[2] = render.Look{Text: a.Text}, render.Look{Big: a.Big}
+		if n <= 9 {
+			l[1] = render.Look{Big: a.Text}
+		}
+		return l
+	}
+	words(a.Text, 3) // dłuższy zajmuje dolne trzy klawisze
+	return l
 }
 
 // Wake włącza wygaszone ekrany.
@@ -844,6 +928,7 @@ func (e *Engine) Run(ctx context.Context) {
 			if now.Second() != beat {
 				beat = now.Second()
 				e.watch("")
+				e.ringDue(now)
 				if len(e.blinks) > 0 { // bez wołania przeglądarek, bo nic się nie zmieniło
 					select {
 					case e.dirty <- struct{}{}:
@@ -1114,6 +1199,10 @@ func (e *Engine) Input(ev panel.Event) {
 		return
 	}
 	e.lastInput = time.Now()
+	if e.ringing && down && e.alert == nil { // komunikat zamyka się niżej i też ucisza sygnał
+		e.ringing, e.rings = false, nil
+		go e.hush()
+	}
 	var held *hold
 	if !moves {
 		if held = e.holds[id]; held != nil {
@@ -1782,14 +1871,19 @@ func (e *Engine) setLevel(entity, level string, v float64) error {
 	module, id, _ := strings.Cut(entity, ":")
 	if module == "core" {
 		e.mu.Lock()
-		e.pcfg.Brightness = int(v)
+		dark := e.pcfg.BrightDark > 0 && e.night()
+		if dark {
+			e.pcfg.BrightDark = int(v)
+		} else {
+			e.pcfg.Brightness = int(v)
+		}
 		if x, ok := e.entities["core:panel"]; ok {
 			x.Levels = []Level{brightness(int(v))}
 			e.entities["core:panel"] = x
 		}
 		e.touch()
 		e.mu.Unlock()
-		e.saveBrightness(int(v))
+		e.saveBrightness(int(v), dark)
 		return nil
 	}
 	e.mu.Lock()
@@ -1809,7 +1903,7 @@ func brightness(v int) Level {
 }
 
 // saveBrightness zapisuje jasność dopiero po chwili spokoju, żeby kręcenie nie męczyło karty.
-func (e *Engine) saveBrightness(v int) {
+func (e *Engine) saveBrightness(v int, dark bool) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	if e.bright != nil {
@@ -1817,7 +1911,14 @@ func (e *Engine) saveBrightness(v int) {
 	}
 	var t *time.Timer
 	t = time.AfterFunc(5*time.Second, func() {
-		if err := e.update(func(p config.Part) error { p.Panel.Brightness = v; return nil }); err != nil {
+		if err := e.update(func(p config.Part) error {
+			if dark {
+				p.Panel.BrightDark = v
+			} else {
+				p.Panel.Brightness = v
+			}
+			return nil
+		}); err != nil {
 			log.Printf(lang.T("zapis jasności: %v"), err)
 		}
 		e.mu.Lock()

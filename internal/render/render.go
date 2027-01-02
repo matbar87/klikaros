@@ -44,7 +44,67 @@ type Look struct {
 	Frame bool   `json:"frame,omitempty"` // ramka wokół klawisza wybranego podczas ustawiania
 	Lock  bool   `json:"lock,omitempty"`  // mała kłódka w rogu, gdy panel jest zablokowany
 	Both  bool   `json:"both,omitempty"`  // ikona obok krótkiego dużego tekstu
+	Cut   *Cut   `json:"cut,omitempty"`   // kawałek napisu, który zajmuje kilka klawiszy obok siebie
 	bare  bool   // samo tło
+}
+
+// Cut to litery na jednym klawiszu z napisu rozłożonego funkcją Spread.
+type Cut struct {
+	Text string  `json:"text"`
+	Side int     `json:"side"` // -1: z prawej strony klawisza, 1: z lewej, żeby litery sąsiadów były blisko siebie
+	Size float64 `json:"size"` // wielkość pisma jako część klawisza
+}
+
+// Spread rozkłada jedno słowo na tyle klawiszy, żeby żadna litera nie trafiła na przerwę między nimi. Zwraca nil, gdy jest za długie.
+func Spread(word string, n int) []Look {
+	r := []rune(strings.ToUpper(strings.TrimSpace(word)))
+	out := make([]Look, n)
+	if len(r) == 0 || n < 1 || strings.ContainsAny(string(r), " \t\n") {
+		return nil
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	top := 1.0
+	if b, _ := font.BoundString(face(true, 100), string(r)); b.Min.Y < fixed.I(-76) { // kropki i kreski nad literami też muszą się zmieścić
+		top = 0.86
+	}
+	width := func(a, b int) float64 { return float64(font.MeasureString(face(true, 100), string(r[a:b]))) / 6400 }
+	if len(r) < n {
+		out[n/2].Cut = &Cut{string(r), 0, min(top, wide/width(0, len(r)))}
+		return out
+	}
+	// Podział, w którym najszerszy kawałek jest jak najwęższy.
+	var best []int
+	most := math.Inf(1)
+	var try func(at []int, from int, top float64)
+	try = func(at []int, from int, high float64) {
+		if len(at) == n-1 {
+			if high = max(high, width(from, len(r))); high < most {
+				most, best = high, append(slices.Clone(at), len(r))
+			}
+			return
+		}
+		for to := from + 1; to <= len(r)-(n-1-len(at)); to++ {
+			if w := max(high, width(from, to)); w < most {
+				try(append(at, to), to, w)
+			}
+		}
+	}
+	try(nil, 0, 0)
+	size, from := min(top, wide/most), 0
+	if size < 0.4 {
+		return nil
+	}
+	for i, to := range best {
+		c := &Cut{Text: string(r[from:to]), Size: size}
+		if n > 1 && i == 0 {
+			c.Side = -1
+		} else if n > 1 && i == n-1 {
+			c.Side = 1
+		}
+		out[i].Cut, from = c, to
+	}
+	return out
 }
 
 // Bar to wycinek paska poziomu, który zajmuje kilka klawiszy obok siebie.
@@ -503,6 +563,18 @@ func drawKey(l Look, n int) *image.RGBA {
 		b := pic.im.Bounds()
 		h, i := b.Dx()/2, (l.Part-1)&3
 		xdraw.CatmullRom.Scale(im, im.Bounds(), pic.im, image.Rect(0, 0, h, h).Add(image.Pt(i%2*h, i/2*h)), draw.Over, nil)
+		return im
+	}
+	if l.Cut != nil {
+		size := s * min(max(l.Cut.Size, 0.1), 1)
+		half := float64(font.MeasureString(face(true, size), l.Cut.Text)) / 128
+		cx := s / 2
+		if l.Cut.Side < 0 {
+			cx = s*(1+wide)/2 - half
+		} else if l.Cut.Side > 0 {
+			cx = s*(1-wide)/2 + half
+		}
+		text(im, l.Cut.Text, true, size, size, cx, s/2+size*0.35, s, ink)
 		return im
 	}
 	if l.Text != "" {

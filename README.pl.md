@@ -131,8 +131,8 @@ Panel o nazwie „Kuchnia” otwiera się pod `http://klikaros-kuchnia.local`, a
 - **Wszystko, co robi pokrętło,** może też robić klawisz: głośniej, ciemniej, 15 sekund dalej, następny album, playlista albo pozycja z ulubionych.
 - **Okładki** z Sonos i Spotify: okładka tego, co gra, może być na klawiszu, a przy wybieraniu utworu lub albumu
   pokrętłem zajmuje cztery klawisze, obok tytułu i wykonawcy. Klawisz playlisty, albumu albo ulubionego Sonos też ma swoją okładkę.
-- **Wygaszacz** po minucie bez używania pokazuje datę, godzinę, pogodę i okładkę. Klawisze, czas i jasność w dzień
-  oraz w nocy zmienisz w „Układ”, „Wygaszacz”. Naciśnięcie czegokolwiek wraca na ostatnią stronę,
+- **Wygaszacz** po minucie bez używania pokazuje datę, godzinę, pogodę i okładkę. Klawisze, czas i jasność
+  zmienisz w „Układ”, „Wygaszacz”. Naciśnięcie czegokolwiek wraca na ostatnią stronę,
   a naciśnięcie klawisza z okładką powiększa ją i pokazuje tytuł. Duża okładka może też pojawiać się sama, gdy gra muzyka.
 - **Blokada panelu** pod klawiszem z kłódką: widać wygaszacz, a klawisze i pokrętła nic nie robią, poza powiększaniem okładki. Odblokowuje
   naciśnięcie czterech klawiszy po kolei, według numerów pokazanych na panelu albo własnego kodu. Zapomniany kod nie
@@ -149,6 +149,8 @@ Panel o nazwie „Kuchnia” otwiera się pod `http://klikaros-kuchnia.local`, a
 - **Sceny** wykonują kilka poleceń naraz.
 - **Reguły** w zakładce *Reguły*: gdy coś się stanie, panel pokaże komunikat, zamiga klawiszem, zagra sygnał na głośniku Sonos lub Chromecast
   albo wykona polecenia. Na przykład po skończonym praniu klawisz pralki miga, aż ktoś go naciśnie, a zimno w pokoju włącza ostrzeżenie.
+  Sygnał może się powtarzać, aż ktoś zareaguje.
+- **Noc** w *System → Noc*: wspólne godziny, w których panel i wygaszacz są ciemniejsze, a sygnały milczą.
 - **Ikona na telefonie:** w menu ⋮ przeglądarki wybierz „Dodaj do ekranu głównego”. Panel dostanie własną ikonę.
 - **Logo po włączeniu** w AKP03E rewizji 2 zmienisz w *System → Panel*: na KlikarOS albo własny obrazek. Potem możesz przywrócić logo Ajazz. Ekran na GPIO pokazuje przy starcie KlikarOS albo Twój obrazek.
 - **Kopia ustawień** zapisuje się do pliku. Są w niej też klucze urządzeń, hasła i dostęp do kont z modułów, więc przechowuj ją jak hasło.

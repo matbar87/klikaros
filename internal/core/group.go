@@ -105,8 +105,8 @@ func (e *Engine) Screens() []string {
 	return out
 }
 
-// Brightness to jasność ustawiona dla tego ekranu.
-func (e *Engine) Brightness() int { e.mu.Lock(); defer e.mu.Unlock(); return e.pcfg.Brightness }
+// Brightness to jasność ustawiona dla tego ekranu na tę porę.
+func (e *Engine) Brightness() int { e.mu.Lock(); defer e.mu.Unlock(); return e.light() }
 
 // Refresh rysuje cały ekran od nowa.
 func (e *Engine) Refresh() { e.mu.Lock(); defer e.mu.Unlock(); e.redraw() }
@@ -206,6 +206,9 @@ func (e *Engine) Changed(seen map[string]int) map[string][]Entity {
 	return out
 }
 
+// Silence robi to samo co reakcja na panelu: zdejmuje komunikat i ucisza powtarzany sygnał.
+func (e *Engine) Silence() { e.hush() }
+
 // hush zdejmuje przypomnienie z pozostałych ekranów i paneli, gdy ktoś zamknął je na jednym.
 func (e *Engine) hush() {
 	top := e
@@ -218,11 +221,15 @@ func (e *Engine) hush() {
 	}
 }
 
-// Hush zdejmuje przypomnienie ze wszystkich ekranów tego panelu.
+// Hush zdejmuje przypomnienie ze wszystkich ekranów tego panelu i kończy powtarzanie sygnału.
 func (e *Engine) Hush() {
 	top := e
 	for _, x := range append(top.others(), top) {
 		x.mu.Lock()
+		if x.ringing {
+			x.touch()
+		}
+		x.ringing, x.rings = false, nil
 		if x.alert != nil {
 			x.alert = nil
 			x.touch()

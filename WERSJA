@@ -1,3 +1,10 @@
+2.6.0
+- Noc ustawia się w jednym miejscu: System, Noc. Te same godziny obowiązują panel, wygaszacz i sygnały z reguł.
+- Panel może sam ściemniać się w nocy. Pokrętło jasności zmienia wtedy jasność nocną, a dzienna zostaje bez zmian.
+- Reguła może powtarzać sygnał co 1, 2, 5 albo 10 minut, aż ktoś naciśnie cokolwiek na panelu. Sygnał milknie też, gdy minie powód, a najpóźniej po godzinie.
+- Koniec minutnika zajmuje cały ekran: wielka nazwa, a pod nią „Koniec”.
+- Minutnik może zagrać sygnał na głośniku. Wybierzesz go w Sklepie, w module Czas, po jego aktualizacji do 1.5.0.
+
 2.5.0
 - Nowa zakładka Reguły: gdy coś się stanie, panel pokaże komunikat, zamiga klawiszem, zagra sygnał na głośniku albo wykona polecenia. Na przykład pralka skończy, na Sonosie gra sygnał, a jej klawisz miga, aż ktoś go naciśnie.
 - Reguła może reagować na włączenie i wyłączenie, temperaturę i inne liczby, utratę łączności oraz na zdarzenia z modułów, jak koniec prania czy powrót domownika. Warunek może też musieć potrwać, na przykład 10 minut.

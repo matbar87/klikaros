@@ -356,3 +356,146 @@ func TestArtStates(t *testing.T) {
 		t.Errorf("miga: %+v", l)
 	}
 }
+
+// Powtarzany sygnał ucisza naciśnięcie czegokolwiek, koniec powodu albo godzina.
+func TestRuleAgain(t *testing.T) {
+	e, m, _ := setup(t, true)
+	e.say(Entity{ID: "okno", Name: "Okno", State: "off"})
+	r := config.Rule{ID: "a", When: config.When{Entity: "m:okno", Is: "on"}, Sound: "m:glosnik", Again: 2, Steps: step("swiec")}
+	ruled(t, e, r)
+	later := func(d time.Duration) { // nikt nie zareagował przez tyle czasu
+		e.mu.Lock()
+		e.ringDue(time.Now().Add(d))
+		e.mu.Unlock()
+	}
+	noon := func(from, to int) {
+		h := time.Now().In(e.Zone()).Hour()
+		_ = e.Cfg.Update(func(c *config.Config) error { c.Panel.NightFrom, c.Panel.NightTo = (h+from)%24, (h+to)%24; return nil })
+		e.Reload()
+	}
+	window := func(s string) { e.say(Entity{ID: "okno", Name: "Okno", State: s}) }
+	both := func() {
+		t.Helper()
+		got := map[string]int{}
+		until(t, "polecenie i sygnał", func() bool {
+			for _, x := range m.take() {
+				got[x]++
+			}
+			return len(got) == 2
+		})
+		if got["lampa swiec"] != 1 || got["glosnik chime"] != 1 {
+			t.Errorf("polecenia %v", got)
+		}
+	}
+	noon(2, 4)
+	window("on")
+	both()
+	later(time.Minute)
+	quiet(t, m)
+	later(2*time.Minute + time.Second)
+	expect(t, m, "glosnik chime")
+	quiet(t, m) // polecenia się nie powtarzają
+	noon(0, 2)
+	later(5 * time.Minute)
+	quiet(t, m)
+	noon(2, 4)
+	later(8 * time.Minute)
+	expect(t, m, "glosnik chime")
+	if !e.View().Ring {
+		t.Error("nie powtarza")
+	}
+	e.press(panel.Round, 1, 0)
+	until(t, "cisza po naciśnięciu", func() bool { return !e.View().Ring })
+	m.take()
+	later(20 * time.Minute)
+	quiet(t, m)
+	window("off")
+	window("on")
+	both()
+	window("off")
+	later(3 * time.Minute)
+	quiet(t, m)
+	window("on")
+	both()
+	later(61 * time.Minute)
+	quiet(t, m)
+	if e.View().Ring {
+		t.Error("powtarza bez końca")
+	}
+}
+
+// Nocna jasność panelu: pokrętło zmienia tę, którą widać, a godziny są wspólne dla ekranów.
+func TestNightLight(t *testing.T) {
+	e, _, _ := setup(t, true)
+	h := time.Now().In(e.Zone()).Hour()
+	set := func(from, to, dark int) {
+		t.Helper()
+		if err := e.Cfg.Update(func(c *config.Config) error {
+			c.Panel.NightFrom, c.Panel.NightTo, c.Panel.Brightness, c.Panel.BrightDark = (h+from)%24, (h+to)%24, 70, dark
+			return nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+		e.Reload()
+	}
+	set(0, 2, 0)
+	if v := e.Brightness(); v != 70 {
+		t.Errorf("bez ściemniania %d", v)
+	}
+	set(2, 4, 20)
+	if v := e.Brightness(); v != 70 {
+		t.Errorf("w dzień %d", v)
+	}
+	set(0, 2, 20)
+	e.mu.Lock()
+	x := e.entities["core:panel"]
+	e.mu.Unlock()
+	if v := e.Brightness(); v != 20 || x.Levels[0].Value != 20 {
+		t.Errorf("w nocy %d, %+v", v, x.Levels)
+	}
+	if err := e.setLevel("core:panel", "brightness", 30); err != nil {
+		t.Fatal(err)
+	}
+	if v := e.View(); v.Light != 70 || v.Dark != 30 || e.Brightness() != 30 {
+		t.Errorf("po pokrętle: %d %d", v.Light, v.Dark)
+	}
+}
+
+// Komunikat modułu z sygnałem, np. minutnika: wielki napis na wszystkich klawiszach i głośnik, aż ktoś zareaguje.
+func TestAlertSound(t *testing.T) {
+	e, m, _ := setup(t, true)
+	h := time.Now().In(e.Zone()).Hour()
+	if err := e.Cfg.Update(func(c *config.Config) error { c.Panel.NightFrom, c.Panel.NightTo = h, (h+2)%24; return nil }); err != nil {
+		t.Fatal(err)
+	}
+	e.Reload()
+	a := Alert{Icon: "timer", Big: "Koniec", Text: "Herbata", Full: true, Sound: "m:glosnik", Again: 1}
+	e.Alert(a)
+	quiet(t, m) // jest noc
+	a.Night = true
+	e.Alert(a)
+	expect(t, m, "glosnik chime")
+	e.mu.Lock()
+	n := len(e.rings)
+	e.ringDue(time.Now().Add(61 * time.Second))
+	e.mu.Unlock()
+	expect(t, m, "glosnik chime")
+	v := e.View()
+	got := ""
+	for _, l := range v.Looks {
+		if l.Cut == nil || l.Icon != "" {
+			t.Fatalf("klawisz bez liter: %+v", v.Looks)
+		}
+		got += l.Cut.Text
+	}
+	if got != "HERBATAKONIEC" || n != 1 || !v.Ring {
+		t.Errorf("napis %q, sygnałów %d, %v", got, n, v.Ring)
+	}
+	e.press(panel.Key, 0, 0)
+	until(t, "cisza", func() bool { return !e.View().Ring })
+	a.Text, a.Sound = "Ciasto w piekarniku", ""
+	e.Alert(a)
+	if l := e.View().Looks; l[0].Text != "Ciasto w" || l[1].Text != "piekarniku" || l[3].Cut == nil {
+		t.Errorf("długa nazwa: %+v", l)
+	}
+}

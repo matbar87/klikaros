@@ -20,6 +20,7 @@ type Rule struct {
 	Blink bool     `json:"blink,omitempty"` // klawisz urządzenia miga, aż ktoś go naciśnie
 	Sound string   `json:"sound,omitempty"` // głośnik, który zagra sygnał
 	Night bool     `json:"night,omitempty"` // sygnał także w nocy
+	Again int      `json:"again,omitempty"` // powtarzaj go co tyle minut, aż ktoś zareaguje
 	Steps []Action `json:"steps"`
 }
 
@@ -69,6 +70,9 @@ func CheckRules(list []Rule) error {
 		}
 		if r.When.Minutes < 0 || r.When.Minutes > 24*60 {
 			return errors.New(lang.T("warunek może czekać najwyżej dobę"))
+		}
+		if r.Again < 0 || r.Again > 60 {
+			return errors.New(lang.T("niedozwolona wartość"))
 		}
 		if len(r.Steps) > 50 || len([]rune(r.Text)) > 60 || len([]rune(r.Name)) > 60 {
 			return errors.New(lang.T("reguła jest za długa"))

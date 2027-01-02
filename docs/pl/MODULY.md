@@ -52,7 +52,7 @@ module.exports = {
 |---|---|
 | `id` | małe litery, cyfry i myślniki, 2–31 znaków, zaczyna się literą |
 | `version` | `1.2.3`; sklep proponuje aktualizację, gdy numer wzrośnie |
-| `api` | `1`; `2`, gdy moduł używa rzeczy oznaczonych niżej jako *api 2*, i podobnie `3`–`13`. Starszy system poprosi wtedy o aktualizację |
+| `api` | `1`; `2`, gdy moduł używa rzeczy oznaczonych niżej jako *api 2*, i podobnie `3`–`14`. Starszy system poprosi wtedy o aktualizację |
 | `description`, `about`, `needs` | krótki opis, dłuższy opis, czego potrzebuje użytkownik |
 | `permissions.http` | serwery w internecie, tylko HTTPS: `["api.example.com", "*.example.com"]` |
 | `permissions.lan` | `true`, gdy moduł łączy się z urządzeniami w domu |
@@ -62,7 +62,7 @@ module.exports = {
 | `settings` | pola formularza: `id`, `type`, `label`, `help`, `default`, `options` (`[{value, label}]`); `more: true` chowa rzadziej potrzebne pole pod „Dodatkowe ustawienia” |
 | `setup` | czynności z przyciskiem: `id`, `label`, `help`, `fields`; *api 3*: `more: true` chowa rzadziej potrzebną czynność pod „Inne czynności”; `button` to napis na przycisku, `link` (`{label, url}`) otwiera potrzebną stronę, a `copy` (`{label, text}`) kopiuje tekst. `list: true` zamiast pól pokazuje pozycje z `suggest('id kroku')` i przycisk przy każdej, poza tymi z `fixed: true`. Pól `button`, `link`, `copy` i `more` starszy system nie pokaże, ale moduł w nim zadziała |
 
-Typy pól: `text`, `password`, `select`, `checkbox`, `list` (kilka wierszy; w kodzie to jeden tekst z podziałem na linie).
+Typy pól: `text`, `password`, `select`, `checkbox`, `list` (kilka wierszy; w kodzie to jeden tekst z podziałem na linie), a od *api 14* `speaker` (głośnik z poleceniem `chime`; pusty tekst, gdy żaden).
 *Api 6*: `list` z `columns` (`[{label, hint}]`) pokazuje osobne pole na każdą część wiersza, a w kodzie wiersz ma postać `pierwsza | druga | trzecia` (inny znak ustawia `sep`).
 Hasła nie wracają do przeglądarki. Zmiana ustawień uruchamia moduł od nowa.
 
@@ -159,7 +159,7 @@ heart scene clock key puzzle check alert`, a w *api 2* także `trash bus compute
 | `net.mdns('_usluga._tcp', s => …)` | wykrywanie: `s.name`, `s.ip`, `s.port`, `s.txt`; zwraca funkcję, która kończy szukanie |
 | `ble.listen(0xFE95, (mac, dane, rssi) => …)` | dane usługi z ogłoszeń Bluetooth; zwraca funkcję, która kończy odbiór |
 | `ble.eager(10)` | od systemu 2.1.1: przez 10 minut (najwyżej 30) słucha uważniej, gdy czujnik milczy. W starszym systemie tej funkcji nie ma |
-| `alert({ icon, big, text })` | miga na całym panelu do naciśnięcia czegokolwiek, najwyżej minutę |
+| `alert({ icon, big, text })` | miga na całym panelu do naciśnięcia czegokolwiek, najwyżej minutę; *api 14*: `full: true` rozkłada oba napisy wielkimi literami na wszystkie klawisze, `sound` to głośnik z pola `speaker`, który zagra sygnał, `again` powtarza go co tyle minut, aż ktoś zareaguje, a `night: true` pozwala mu grać także w nocy |
 | `time.parts(ms, strefa)`, `time.from(rok, miesiąc, dzień, godz, min, s, strefa)` | data w strefie, np. `Europe/Warsaw`; pusty tekst to strefa użytkownika; `weekday` 0 to niedziela |
 | `time.mono()` | milisekundy, na które nie wpływa przestawienie zegara; po restarcie panelu liczą od nowa, a `time.boot` się zmienia |
 | `boards.set(id, nazwa, { title, note, items })`, `boards.list()`, `boards.url(id, ip)` | plansza na telewizor; `items`: `{ icon, big, label }` |

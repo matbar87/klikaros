@@ -250,7 +250,7 @@ window.addEventListener('popstate', () => { if (sheet) { setSheet(false); sessio
 function route() {
   const [to, sub] = location.hash.slice(1).split('/');
   tab = to === 'lista' || TABS.some(t => t[0] === to) ? to : 'uklad'; part = sub ? decodeURIComponent(sub) : '';
-  if (tab !== 'reguly') rule = null;
+  if (tab !== 'reguly' && part !== 'noc') rule = null; // z reguły można zajrzeć do godzin nocnych i wrócić
   setSheet(false);
   draw();
   scrollTo(0, 0);
@@ -264,10 +264,12 @@ function draw() {
   live.push(() => { dot.className = 'dot' + (view.panel && !lost ? ' on' : ''); st.textContent = lost ? tr('Brak połączenia z panelem') : view.replug ? tr('Wyjmij i włóż wtyczkę panelu') : view.panel ? tr('Panel podłączony') : view.stuck ? tr('Panel zawieszony') : tr('Panel odłączony'); });
   const cardBar = h('div.locked.cardbar', { role: 'alert' }, h('span', null, tr('Karta pamięci przestała działać, więc nic się teraz nie zapisuje. Odłącz zasilacz Raspberry Pi, sprawdź, czy karta jest włożona do końca, i podłącz go ponownie.')), h('p.hint', null, tr('Jeśli to się powtarza, użyj mocniejszego zasilacza i innego kabla. Gdy to nie pomoże, wymień kartę.')));
   live.push(() => { cardBar.hidden = !view.cardFailed; });
+  const ringBar = h('div.locked.cardbar', { role: 'alert' }, h('div.row.between', null, h('span', null, tr('Sygnał gra, aż ktoś zareaguje.')), act(tr('Ucisz'), 'small', () => api('POST', 'hush', {}))));
+  live.push(() => { ringBar.hidden = !view.ring; });
   const main = { uklad: drawLayout, urzadzenia: drawDevices, reguly: drawRules, lista: drawList, sklep: drawShop, system: drawSystem }[tab]();
   put(app, h('header', null, h('b', null, h('img', { src: 'icon.svg', alt: '', width: 32, height: 32 }), 'KlikarOS' + (cfg.home.name ? ' · ' + cfg.home.name : '')),
     h('nav', { 'aria-label': tr('Główna') }, TABS.map(t => h('a', { href: '#' + t[0], 'aria-current': t[0] === tab || t[0] === 'urzadzenia' && tab === 'lista' ? 'page' : undefined }, t[1]))),
-    h('span.st', null, dot, st)), cardBar, (tab === 'uklad' || tab === 'urzadzenia') && screenBar(), main);
+    h('span.st', null, dot, st)), cardBar, ringBar, (tab === 'uklad' || tab === 'urzadzenia') && screenBar(), main);
   for (const f of live) f();
   const pane = document.querySelector('.pane'); if (pane) pane.scrollTop = top;
 }
@@ -521,20 +523,30 @@ function lockSettings(stage) {
 }
 // Działa od razu, bez „Zapisz na panelu”.
 const savePanel = v => api('PUT', 'panel', v).then(() => Object.assign(cfg.panel, v)).catch(x => toast(x.message, true));
+const percent = (label, id, min = 1) => {
+  const text = v => `${label}: ${v}%`, out = h('span', null, text(cfg.panel[id]));
+  return h('label.f', null, out, h('input', { type: 'range', min, max: 100, value: cfg.panel[id], oninput: e => { out.textContent = text(e.target.value); }, onchange: e => savePanel({ [id]: +e.target.value }) }));
+};
 function saverSettings() {
   const p = cfg.panel, save = savePanel;
-  const bar = (label, id) => {
-    const text = v => `${label}: ${v}%`, out = h('span', null, text(p[id]));
-    return h('label.f', null, out, h('input', { type: 'range', min: 1, max: 100, value: p[id], oninput: e => { out.textContent = text(e.target.value); }, onchange: e => save({ [id]: +e.target.value }) }));
-  };
-  const hour = (label, id) => field(label, select(Array.from({ length: 24 }, (_, i) => [i, i + ':00']), p[id], v => save({ [id]: +v })));
   return h('div.saver.col', null,
     h('p.dim', null, tr('Naciśnięcie czegokolwiek tylko wyłącza wygaszacz i pokazuje ostatnio używaną stronę. Pokrętło działa od razu.')),
     h('p.dim', null, tr('Klawisz z okładką jest wyjątkiem: powiększa ją i pokazuje tytuł. Następne naciśnięcie czegokolwiek wraca do wygaszacza.')),
     h('label.check', null, h('input', { type: 'checkbox', checked: !!p.saverCover, onchange: e => save({ saverCover: e.target.checked }) }), tr('Pokazuj dużą okładkę sam, gdy gra muzyka')),
     field(tr('Włącz wygaszacz po'), select([[1, tr('minucie')], [2, tr('2 minutach')], [5, tr('5 minutach')], [10, tr('10 minutach')], [20, tr('20 minutach')], [0, tr('nigdy')]], p.saverMin, v => save({ saverMin: +v }))),
-    bar(tr('Jasność w dzień'), 'saverDay'), bar(tr('Jasność w nocy'), 'saverNight'),
-    h('div.row', null, hour(tr('Noc od'), 'nightFrom'), hour(tr('Noc do'), 'nightTo')), lockSettings(true));
+    percent(tr('Jasność w dzień'), 'saverDay'), h('div.f', null, h('span', null, tr`Jasność w nocy: ${p.saverNight}%`), h('a', { href: '#system/noc' }, tr('Ustawienia nocy'))), lockSettings(true));
+}
+// ---- noc: jedno miejsce dla panelu, wygaszacza i sygnałów ----
+const nightHours = () => { const p = cfg.panel; return p.nightFrom === p.nightTo ? '' : `${p.nightFrom}:00–${p.nightTo}:00`; };
+function nightCards() {
+  const p = cfg.panel, none = h('p.hint', null, tr('Obie godziny są takie same, więc nocy nie ma.')), look = () => { none.hidden = !!nightHours(); };
+  const hour = (label, id) => field(label, select(Array.from({ length: 24 }, (_, i) => [i, i + ':00']), p[id], async v => { await savePanel({ [id]: +v }); look(); }));
+  const dim = h('div.col'), show = () => put(dim, h('label.check', null, h('input', { type: 'checkbox', checked: !!p.brightnessNight, onchange: async x => { await savePanel({ brightnessNight: x.target.checked ? 20 : 0 }); show(); } }), tr('Ściemniaj panel')), p.brightnessNight > 0 && percent(tr('Jasność panelu'), 'brightnessNight', 5));
+  p.brightnessNight = view.dark || 0; // mogło ją zmienić pokrętło
+  show(); look();
+  return [rule && h('div', null, h('a.btn.small.up', { href: '#reguly' }, tr('Wróć do reguły'))), h('section.card', null, h('div.row', null, hour(tr('Noc od'), 'nightFrom'), hour(tr('Noc do'), 'nightTo')), none),
+    screenBar(), h('section.card', null, h('h2', null, tr('W nocy')), dim, percent(tr('Jasność wygaszacza'), 'saverNight'),
+      h('p.dim', null, tr('Sygnały z reguł milczą, chyba że w regule zaznaczysz „Sygnał także w nocy”.')))];
 }
 function drawLayout() {
   page = Math.min(page, layout.pages.length - 1);
@@ -1129,6 +1141,9 @@ function drawList() {
   return h('main.wrap', null, h('a.btn.small.up', { href: '#urzadzenia' }, tr('Urządzenia')), h('section.card.list', null, name, bar, said, form, rows, h('div.row', null, clear), share));
 }
 
+// Głośniki, które umieją zagrać sygnał. Wybrany zostaje na liście, także gdy go teraz nie ma.
+const speakers = id => [['', tr('nie')]].concat(ents.filter(x => x.id === id || (x.actions || []).some(a => a.id === 'chime')).map(x => [x.id, x.name]), id && !byId[id] ? [[id, tr('Głośnik, którego nie ma')]] : []);
+
 // ---- reguły ----
 let rules = null, ruleInfo = {}, rule = null; // rule to reguła otwarta w edytorze
 const NUMBER = /^[^\d:-]*-?\d+([.,]\d+)?[^\d:]*$/, ONOFF = ['light', 'switch', 'speaker', 'player', 'screen', 'climate'];
@@ -1151,7 +1166,7 @@ function ruleName(r) {
   return e.name + ': ' + lower(c) + (['above', 'below'].includes(r.when.is) ? ' ' + r.when.value : r.when.is === 'text' ? ` „${r.when.value || ''}”` : '') + (r.when.minutes ? tr`, przez ${r.when.minutes} min` : '');
 }
 const doneBy = a => { const e = byId[a.entity], l = e && ((e.actions || []).find(x => x.id === a.do) || (e.levels || []).filter(x => 'level:' + x.id === a.do).map(x => ({ label: x.label + ' ' + a.value }))[0]); return (e ? e.name : tr('urządzenie, którego nie ma')) + (l ? ': ' + lower(l.label) : ''); };
-const ruleDoes = r => [r.alert && tr('komunikat na panelu'), r.blink && tr('migający klawisz'), r.sound && tr('sygnał: ') + ((byId[r.sound] || {}).name || '?'), ...(r.steps || []).map(doneBy)].filter(Boolean).join(', ') || tr('nic nie robi');
+const ruleDoes = r => [r.alert && tr('komunikat na panelu'), r.blink && tr('migający klawisz'), r.sound && tr('sygnał: ') + ((byId[r.sound] || {}).name || '?') + (r.again ? tr`, powtarzany co ${r.again} min` : ''), ...(r.steps || []).map(doneBy)].filter(Boolean).join(', ') || tr('nic nie robi');
 const ago = t => { const d = new Date(t), today = new Date(); return d.toLocaleString(lang, d.toDateString() === today.toDateString() ? { hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
 function drawRules() {
   const top = cfg.home.main;
@@ -1172,7 +1187,7 @@ function drawRules() {
   const tryIt = async r => { await api('POST', 'rules/try', r); toast(tr('Gotowe')); };
   const form = () => {
     const r = rule, w = r.when, e = byId[w.entity], set = f => { f(); paint(); }, tick = (on, label, f) => h('label.check', null, h('input', { type: 'checkbox', checked: !!on, onchange: x => set(() => f(x.target.checked)) }), label);
-    const list = e && happenings(e, w.is), num = ['above', 'below'].includes(w.is), sounds = ents.filter(x => (x.actions || []).some(a => a.id === 'chime')), old = rules.some(x => x.id === r.id);
+    const list = e && happenings(e, w.is), num = ['above', 'below'].includes(w.is), old = rules.some(x => x.id === r.id);
     const unit = num && e ? (e.big || '').replace(/^[^\d]*[\d.,\s]+/, '').trim() : '';
     return [h('section.card', null, h('h2', null, tr('Gdy')),
       h('div.f', null, h('span', null, tr('Urządzenie')), entityPick(tr('Urządzenie'), w.entity, id => set(() => { const x = byId[id]; r.when = { entity: id, is: x ? happenings(x)[0][0] : '' }; }), x => MODULE(x.id) !== 'core' && !song(x), tr('Wybierz'))),
@@ -1185,8 +1200,10 @@ function drawRules() {
       tick(r.alert, tr('Pokaż komunikat na całym panelu'), v => { r.alert = v; }),
       r.alert && field(tr('Treść komunikatu'), h('input', { value: r.text || '', maxlength: 60, placeholder: r.name || (e || {}).name || '', onchange: x => { r.text = x.target.value.trim(); } })),
       tick(r.blink, tr('Migaj klawiszem urządzenia, aż ktoś go naciśnie'), v => { r.blink = v; }),
-      sounds.length > 0 && field(tr('Zagraj sygnał'), select([['', tr('nie')]].concat(sounds.map(x => [x.id, x.name]), r.sound && !sounds.some(x => x.id === r.sound) ? [[r.sound, (byId[r.sound] || { name: r.sound }).name]] : []), r.sound || '', v => set(() => { r.sound = v || undefined; }))),
-      r.sound && tick(r.night, tr('Sygnał także w nocy'), v => { r.night = v; }),
+      speakers(r.sound).length > 1 && field(tr('Zagraj sygnał'), select(speakers(r.sound), r.sound || '', v => set(() => { r.sound = v || undefined; }))),
+      r.sound && field(tr('Powtarzaj, aż ktoś zareaguje'), select([[0, tr('nie')], [1, tr('co minutę')], [2, tr('co 2 minuty')], [5, tr('co 5 minut')], [10, tr('co 10 minut')]], r.again || 0, v => set(() => { r.again = +v || undefined; })),
+        r.again && tr('Ucisza go naciśnięcie czegokolwiek na panelu. Milknie też, gdy minie powód, a najpóźniej po godzinie.')),
+      r.sound && nightHours() && h('div', null, tick(r.night, tr`Sygnał także w nocy (${nightHours()})`, v => { r.night = v; }), h('a', { href: '#system/noc' }, tr('Zmień godziny nocy'))),
       r.steps.map((a, i) => h('div.step', null, actionEditor(tr`Polecenie ${i + 1}`, a, v => set(() => { if (v) r.steps[i] = v; else r.steps.splice(i, 1); })))),
       h('div.step', null, actionEditor(tr('Dodaj polecenie'), null, v => v && set(() => { r.steps.push(v); })))),
     h('section.card', null, field(tr('Nazwa reguły'), h('input', { value: r.name || '', maxlength: 60, placeholder: w.entity ? ruleName(r) : '', onchange: x => { r.name = x.target.value.trim(); } })),
@@ -1396,6 +1413,7 @@ function moduleForm(fields, m, label, submit, step, id = m && m.id) {
     const v = m ? m.values[f.id] : f.default, saved = m && m.saved[f.id];
     let el;
     if (f.type === 'select') { el = h('select', null, options((f.options || []).map(o => [o.value, o.label]), v)); get[f.id] = () => el.value; }
+    else if (f.type === 'speaker') { const l = speakers(v); el = h('select', null, options(l, v || '')); get[f.id] = () => el.value; if (l.length < 2) return field(f.label, el, tr('Głośniki pojawią się tu, gdy włączysz moduł Sonos albo Chromecast.')); }
     else if (f.type === 'checkbox') { el = h('input', { type: 'checkbox', checked: !!v }); get[f.id] = () => el.checked; return h('label.check', null, el, f.label); }
     else if (f.type === 'list' && f.columns) { const [box, read] = table(f, v, (what, text, row) => suggest(id, what, text, { row })); get[f.id] = read; return box; }
     else if (f.type === 'list') { el = h('textarea', { value: v || '' }); get[f.id] = () => el.value; }
@@ -1499,7 +1517,7 @@ function drawSystem() {
   const fillBox = () => { sizeBox.hidden = ajazz && p.fill === 'stary'; old.hidden = p.fill !== 'stary'; };
   fillBox();
   const panelCard = () => [h('section.card', null, h('h2', null, me.name || 'Panel'), h('p.dim', null, view.panel ? tr('Podłączony: ') + view.panel : view.stuck ? tr('Panel przestał odpowiadać i nie udało się go uruchomić. Wyjmij jego wtyczkę USB i włóż ponownie. Jeśli to się powtarza, wymień kabel albo przejściówkę USB, użyj mocniejszego zasilacza lub podłącz panel przez koncentrator USB z własnym zasilaniem.') : me.kind === 'gpio' ? tr('Panel nie jest podłączony.') : tr('Panel nie jest podłączony.') + ' ' + tr('Jeśli jest wpięty, a nic nie działa, wyjmij jego wtyczkę USB na kilka sekund i włóż ponownie. Samo ponowne uruchomienie systemu nie wystarczy, bo Raspberry Pi zasila go cały czas.')),
-    field(tr('Jasność'), h('input', { type: 'range', min: 5, max: 100, value: ((byId['core:panel'] || {}).levels || [{ value: p.brightness }])[0].value, onchange: quiet(e => savePanel({ brightness: +e.target.value })) })),
+    field(view.dark ? tr('Jasność w dzień') : tr('Jasność'), h('input', { type: 'range', min: 5, max: 100, value: view.light || p.brightness, onchange: quiet(e => savePanel({ brightness: +e.target.value })) })),
     field(tr('Wygaś ekrany po'), select([[5, tr('5 minutach')], [10, tr('10 minutach')], [30, tr('30 minutach')], [60, tr('godzinie')], [0, tr('nigdy')]], p.sleepMin, v => savePanel({ sleepMin: +v }).catch(x => toast(x.message, true)))),
     field(tr('Pierwsze naciśnięcie po wygaszeniu'), select([['', tr('Tylko budzi panel')], ['1', tr('Budzi i działa')]], p.wakeActs ? '1' : '', v => savePanel({ wakeActs: !!v }).catch(x => toast(x.message, true)))),
     h('div.f', null, h('button.btn.small', { type: 'button', onclick: () => { page = SAVER; sel = { t: 'k', i: 0 }; look = null; location.hash = '#uklad'; } }, tr('Ustaw wygaszacz')), h('small', null, tr('Zegar, pogoda i okładka po chwili bezczynności. Otworzy się w zakładce Układ.')))),
@@ -1540,6 +1558,7 @@ function drawSystem() {
   const GROUPS = [
     [tr('Ten panel'), [
       ['panel', 'Panel', () => (view.panel ? tr('Podłączony') : tr('Niepodłączony')) + ' · ' + tr`jasność ${bright()}%`, () => [screenBar(), panelCard()]],
+      ['noc', tr('Noc'), () => nightHours() || tr('wyłączona'), nightCards],
       ['blokada', tr('Blokada panelu'), () => (view.locked ? tr('Zablokowany') : tr('Odblokowany')) + ' · ' + (p.lockCode ? tr('własny kod') : tr('numery na panelu')), () => [screenBar(), h('section.card', null, lockSettings())]],
       ['ekrany', tr('Podpięte ekrany'), () => cfg.screens.map(x => x.name).join(', '), screensCard]]],
     [tr('Dom i sieć'), [

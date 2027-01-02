@@ -1,14 +1,17 @@
 {
   "id": "timer",
   "name": "Czas",
-  "version": "1.4.0",
-  "api": 9,
+  "version": "1.5.0",
+  "api": 14,
   "icon": "timer",
   "description": "Stoper, minutniki, data i zegary świata.",
-  "about": "Pokazuje upływający czas na klawiszu. Własny minutnik ustawisz na panelu: naciśnij jego klawisz, pokrętłem wybierz minuty, naciśnij pokrętło, wybierz sekundy i naciśnij jeszcze raz, żeby uruchomić. Gotowe minutniki, np. Herbata, ruszają od razu. Gdy minutnik skończy odliczać, cały panel miga, dopóki czegoś nie naciśniesz.",
+  "about": "Pokazuje upływający czas na klawiszu. Własny minutnik ustawisz na panelu: naciśnij jego klawisz, pokrętłem wybierz minuty, naciśnij pokrętło, wybierz sekundy i naciśnij jeszcze raz, żeby uruchomić. Gotowe minutniki, np. Herbata, ruszają od razu. Gdy minutnik skończy odliczać, cały panel miga, dopóki czegoś nie naciśniesz, a wybrany głośnik może zagrać sygnał.",
   "permissions": {},
   "settings": [
     { "id": "timers", "type": "list", "label": "Minutniki", "default": "Herbata = 3\nMakaron = 9\nPrzerwa = 15", "help": "Zmiana listy zatrzymuje trwające odliczanie.", "sep": "=", "columns": [{"label": "Nazwa", "hint": "Herbata"}, {"label": "Minuty", "hint": "3"}] },
+    { "id": "sound", "type": "speaker", "label": "Sygnał na głośniku" },
+    { "id": "again", "type": "select", "label": "Powtarzaj sygnał, aż ktoś zareaguje", "default": "1", "options": [{ "value": "", "label": "nie" }, { "value": "1", "label": "co minutę" }, { "value": "2", "label": "co 2 minuty" }, { "value": "5", "label": "co 5 minut" }] },
+    { "id": "night", "type": "checkbox", "label": "Sygnał także w nocy", "default": true },
     { "id": "zones", "type": "list", "label": "Zegary świata", "sep": "=", "columns": [{"label": "Miasto", "hint": "Nowy Jork", "suggest": true}, {"label": "Strefa czasowa", "hint": "America/New_York", "suggest": true}] }
   ]
 }

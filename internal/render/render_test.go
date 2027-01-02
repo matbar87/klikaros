@@ -292,3 +292,22 @@ func TestSplit(t *testing.T) {
 		t.Errorf("zwykły podział: %s", got)
 	}
 }
+
+func TestSpread(t *testing.T) {
+	for w, want := range map[string]string{"Koniec": "KO NI EC", "ja": " JA ", "Minutnik": "", "abcdefghijklmnopqrst": "nil", "dwa słowa": "nil", "": "nil"} {
+		l, got := Spread(w, 3), []string{}
+		for i, x := range l {
+			if x.Cut == nil {
+				got = append(got, "")
+				continue
+			}
+			got = append(got, x.Cut.Text)
+			if x.Cut.Size < 0.4 || x.Cut.Size > 1 || len(l) == 3 && i == 0 && x.Cut.Side != -1 {
+				t.Errorf("%s: %+v", w, x.Cut)
+			}
+		}
+		if s := strings.Join(got, " "); want != "" && s != want && !(want == "nil" && l == nil) {
+			t.Errorf("%s: %q", w, s)
+		}
+	}
+}

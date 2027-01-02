@@ -173,6 +173,16 @@ func TestHome(t *testing.T) {
 	b.relay(nil)
 	b.Engine.Hush()
 	until(t, "zdjęte przypomnienie", func() bool { return a.Engine.Idle(0) })
+	// Powtarzany sygnał ucisza naciśnięcie czegokolwiek na dowolnym panelu.
+	a.Engine.Alert(core.Alert{Big: "Koniec", Text: "Minutnik"})
+	until(t, "drugie przypomnienie", func() bool { return !b.Engine.Idle(0) })
+	b.Engine.Hush() // tylko u siebie, jak po minucie
+	a.Engine.Alert(core.Alert{Ring: true})
+	until(t, "cisza po naciśnięciu na drugim panelu", func() bool {
+		b.Engine.Input(panel.Event{Kind: panel.Round, Index: 1, Down: true})
+		b.Engine.Input(panel.Event{Kind: panel.Round, Index: 1})
+		return a.Engine.Idle(0)
+	})
 	// Migający klawisz miga na obu panelach, a uspokojony na jednym przestaje na obu.
 	a.Engine.Alert(core.Alert{Blink: "dom:lampa"})
 	blinks := func(x *core.Engine) bool {

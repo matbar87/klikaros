@@ -495,16 +495,19 @@ func (s *Server) private(m *http.ServeMux) {
 		if err := body(r, &v); err != nil {
 			return nil, err
 		}
-		v.Night = true
+		v.Night, v.Again = true, 0
 		return nil, s.Engine.RunRule(v)
 	})
+	post("/api/hush", func(*http.Request) (any, error) { s.Engine.Silence(); return nil, nil })
 	m.HandleFunc("PUT /api/panel", s.json(func(r *http.Request) (any, error) {
 		// Przychodzą tylko zmienione pola, bo jasność mogło w międzyczasie zmienić pokrętło.
 		var raw json.RawMessage
 		if err := body(r, &raw); err != nil {
 			return nil, err
 		}
-		var sent struct{ Brightness *int }
+		var sent struct {
+			Brightness, BrightnessNight, NightFrom, NightTo *int
+		}
 		_ = json.Unmarshal(raw, &sent)
 		e, err := s.screen(r)
 		if err != nil {
@@ -519,7 +522,7 @@ func (s *Server) private(m *http.ServeMux) {
 		if err := json.Unmarshal(raw, &p); err != nil {
 			return nil, errors.New(lang.T("niedozwolona wartość"))
 		}
-		if p.Brightness < 0 || p.Brightness > 100 || p.SleepMin < 0 || p.SaverMin < 0 || p.SaverDay < 1 || p.SaverDay > 100 || p.SaverNight < 1 || p.SaverNight > 100 ||
+		if p.Brightness < 0 || p.Brightness > 100 || p.BrightDark < 0 || p.BrightDark > 100 || p.SleepMin < 0 || p.SaverMin < 0 || p.SaverDay < 1 || p.SaverDay > 100 || p.SaverNight < 1 || p.SaverNight > 100 ||
 			p.NightFrom < 0 || p.NightFrom > 23 || p.NightTo < 0 || p.NightTo > 23 || p.ImageSize != 0 && (p.ImageSize < 32 || p.ImageSize > 128) ||
 			p.IconSize != 0 && (p.IconSize < 40 || p.IconSize > 80) || !(config.Fit{p.ShiftX, p.ShiftY}).OK() || slices.ContainsFunc(p.KeyFit[:], func(f config.Fit) bool { return !f.OK() }) || p.Fill != "" && p.Fill != config.FillTiles && p.Fill != config.FillOld {
 			return nil, errors.New(lang.T("niedozwolona wartość"))
@@ -533,7 +536,7 @@ func (s *Server) private(m *http.ServeMux) {
 		if !render.ThemeOK(p.Theme) {
 			return nil, errors.New(lang.T("nie ma takiego motywu"))
 		}
-		if sent.Brightness != nil {
+		if sent.Brightness != nil || sent.BrightnessNight != nil {
 			e.ForgetBrightness()
 		}
 		if err := s.Cfg.Update(func(c *config.Config) error {
@@ -544,8 +547,17 @@ func (s *Server) private(m *http.ServeMux) {
 			if sent.Brightness == nil {
 				p.Brightness = at.Panel.Brightness
 			}
+			if sent.BrightnessNight == nil {
+				p.BrightDark = at.Panel.BrightDark
+			}
 			p.OwnLogo = at.Panel.OwnLogo
 			*at.Panel = p
+			if sent.NightFrom != nil { // noc jest wspólna dla wszystkich ekranów
+				c.Panel.NightFrom = p.NightFrom
+			}
+			if sent.NightTo != nil {
+				c.Panel.NightTo = p.NightTo
+			}
 			return nil
 		}); err != nil {
 			return nil, err

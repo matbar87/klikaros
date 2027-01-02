@@ -14,12 +14,12 @@ import (
 )
 
 // APIVersion to wersja funkcji dostępnych dla modułów.
-const APIVersion = 13
+const APIVersion = 14
 
 // Field to pole formularza w ustawieniach modułu.
 type Field struct {
 	ID      string   `json:"id"`
-	Type    string   `json:"type"` // text, password, select, checkbox, list
+	Type    string   `json:"type"` // text, password, select, checkbox, list, speaker
 	Label   string   `json:"label"`
 	Help    string   `json:"help,omitempty"`
 	Options []Option `json:"options,omitempty"`

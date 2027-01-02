@@ -3,6 +3,7 @@ package core
 import (
 	"cmp"
 	"log"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -50,6 +51,11 @@ func (e *Engine) setRules(list []config.Rule, joined bool) {
 	if joined { // moduły i reguły działają na panelu głównym
 		return
 	}
+	e.rings = slices.DeleteFunc(e.rings, func(x *ring) bool { // zmieniona albo usunięta reguła milknie
+		i := slices.IndexFunc(list, func(r config.Rule) bool { return r.ID == x.rule })
+		was := slices.IndexFunc(old, func(r *rule) bool { return r.ID == x.rule })
+		return x.rule != "" && (i < 0 || was < 0 || !reflect.DeepEqual(list[i], old[was].Rule))
+	})
 	for _, r := range list {
 		x := &rule{Rule: r}
 		for _, o := range old {
@@ -95,6 +101,9 @@ func (e *Engine) watch(module string) {
 		}
 		r.known, r.met = true, met
 		if !met {
+			if r.past(x, now) {
+				e.stopRing(r.ID)
+			}
 			if r.blinking && r.past(x, now) { // miga dalej, jeśli zaczęła to inna reguła albo użytkownik
 				r.blinking = false
 				if e.blinks[r.When.Entity] && !slices.ContainsFunc(e.rules, func(y *rule) bool { return y.blinking && y.When.Entity == r.When.Entity }) {
@@ -188,42 +197,51 @@ func (e *Engine) fire(r *rule, x Entity, now time.Time) {
 		return
 	}
 	r.fired, r.err, r.blinking = append(r.fired, now), "", r.Blink
+	e.stopRing(r.ID)
+	if a := r.alert(x); a.Sound != "" {
+		e.startRing(a, r.ID, now)
+	}
 	do := r.Rule
-	go func() {
-		err := e.RunRule(do)
-		if err == nil {
-			return
-		}
-		e.mu.Lock()
-		defer e.mu.Unlock()
-		for _, y := range e.rules {
-			if y.ID == do.ID {
-				y.err = err.Error()
-			}
-		}
-		e.touch()
-	}()
+	go func() { e.fault(do.ID, e.RunRule(do)) }()
 }
 
-// RunRule robi to, co reguła każe, bez sprawdzania warunku.
-func (e *Engine) RunRule(r config.Rule) error {
+// fault zapamiętuje, co się nie udało regule.
+func (e *Engine) fault(id string, err error) {
+	if err == nil {
+		return
+	}
 	e.mu.Lock()
-	x, _ := e.entity(r.When.Entity)
-	night := e.pcfg.Night(time.Now().In(e.loc).Hour())
-	e.mu.Unlock()
-	log.Printf(lang.T("reguła %s: %s"), cmp.Or(r.Name, x.Name), lang.T("uruchomiona"))
-	a := Alert{Icon: x.Icon}
+	defer e.mu.Unlock()
+	for _, y := range e.rules {
+		if y.ID == id {
+			y.err = err.Error()
+		}
+	}
+	e.touch()
+}
+
+// alert to komunikat reguły dotyczącej urządzenia x.
+func (r *rule) alert(x Entity) Alert {
+	a := Alert{Icon: x.Icon, Sound: r.Sound, Again: r.Again, Night: r.Night}
 	if r.Alert {
 		a.Big, a.Text = x.Big, cmp.Or(r.Text, r.Name, x.Name)
 	}
 	if r.Blink {
 		a.Blink = r.When.Entity
 	}
-	if r.Alert || r.Blink {
-		e.Alert(a)
-	}
+	return a
+}
+
+// RunRule robi to, co reguła każe, bez sprawdzania warunku.
+func (e *Engine) RunRule(r config.Rule) error {
+	e.mu.Lock()
+	x, _ := e.entity(r.When.Entity)
+	e.mu.Unlock()
+	log.Printf(lang.T("reguła %s: %s"), cmp.Or(r.Name, x.Name), lang.T("uruchomiona"))
+	a := (&rule{Rule: r}).alert(x)
+	e.announce(a)
 	steps := slices.Clone(r.Steps)
-	if r.Sound != "" && (r.Night || !night) {
+	if e.plays(a) {
 		steps = append(steps, config.Action{Entity: r.Sound, Do: "chime"})
 	}
 	err := e.all(steps, 1)

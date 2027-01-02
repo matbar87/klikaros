@@ -164,6 +164,7 @@ func (c *Config) Validate() error {
 	seen, gpio := map[string]bool{}, false
 	for i := range c.Screens {
 		s := &c.Screens[i]
+		s.Panel.NightFrom, s.Panel.NightTo = c.Panel.NightFrom, c.Panel.NightTo
 		if err := s.validate(); err != nil {
 			return err
 		}

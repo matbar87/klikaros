@@ -91,12 +91,13 @@ const (
 
 type Panel struct {
 	Brightness int       `json:"brightness"`
-	SleepMin   int       `json:"sleepMin"` // 0 = nigdy
-	SaverMin   int       `json:"saverMin"` // wygaszacz po tylu minutach, 0 = nigdy
-	SaverDay   int       `json:"saverDay"` // jasność wygaszacza w dzień i w nocy, w procentach
+	BrightDark int       `json:"brightnessNight,omitempty"` // jasność w nocy; 0 = taka jak w dzień
+	SleepMin   int       `json:"sleepMin"`                  // 0 = nigdy
+	SaverMin   int       `json:"saverMin"`                  // wygaszacz po tylu minutach, 0 = nigdy
+	SaverDay   int       `json:"saverDay"`                  // jasność wygaszacza w dzień i w nocy, w procentach
 	SaverNight int       `json:"saverNight"`
 	SaverCover bool      `json:"saverCover,omitempty"` // gdy gra muzyka, wygaszacz sam pokazuje dużą okładkę
-	NightFrom  int       `json:"nightFrom"`            // godziny; równe oznaczają, że nocy nie ma
+	NightFrom  int       `json:"nightFrom"`            // godziny, te same dla wszystkich ekranów; równe oznaczają, że nocy nie ma
 	NightTo    int       `json:"nightTo"`
 	WakeActs   bool      `json:"wakeActs"`
 	LockAuto   bool      `json:"lockAuto,omitempty"` // blokuj panel, gdy włącza się wygaszacz albo gasną ekrany
@@ -198,7 +199,7 @@ type Config struct {
 	Rules    []Rule             `json:"rules,omitempty"`
 }
 
-// Night mówi, czy o tej godzinie wygaszacz ma świecić słabiej.
+// Night mówi, czy o tej godzinie jest noc: panel i wygaszacz świecą słabiej, a sygnały milczą.
 func (p *Panel) Night(hour int) bool {
 	if p.NightFrom <= p.NightTo {
 		return hour >= p.NightFrom && hour < p.NightTo

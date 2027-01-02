@@ -52,7 +52,7 @@ module.exports = {
 |---|---|
 | `id` | lowercase letters, digits and hyphens, 2–31 characters, starting with a letter |
 | `version` | `1.2.3`; the store offers an update when the number grows |
-| `api` | `1`; `2` if the module uses anything marked below as *api 2*, and likewise `3`–`13`. An older system then asks for an update |
+| `api` | `1`; `2` if the module uses anything marked below as *api 2*, and likewise `3`–`14`. An older system then asks for an update |
 | `description`, `about`, `needs` | short description, longer description, what the user needs |
 | `permissions.http` | servers on the internet, HTTPS only: `["api.example.com", "*.example.com"]` |
 | `permissions.lan` | `true` if the module connects to devices at home |
@@ -62,7 +62,7 @@ module.exports = {
 | `settings` | form fields: `id`, `type`, `label`, `help`, `default`, `options` (`[{value, label}]`); `more: true` hides a less used field under "Additional settings" |
 | `setup` | actions with a button: `id`, `label`, `help`, `fields`; *api 3*: `more: true` hides a less used action under "Other actions"; `button` is the text on the button, `link` (`{label, url}`) opens a page that is needed, and `copy` (`{label, text}`) copies a text. `list: true` shows, in place of fields, the items from `suggest('step id')` with a button next to each one except those with `fixed: true`. An older system won't show `button`, `link`, `copy` and `more`, but the module will work on it |
 
-Field types: `text`, `password`, `select`, `checkbox`, `list` (several rows; in the code it is one text split into lines).
+Field types: `text`, `password`, `select`, `checkbox`, `list` (several rows; in the code it is one text split into lines) and, from *api 14*, `speaker` (a speaker with a `chime` action; an empty string if none).
 *Api 6*: a `list` with `columns` (`[{label, hint}]`) shows a separate field for each part of a row, and in the code the row looks like `first | second | third` (`sep` sets a different character).
 Passwords never go back to the browser. Changing settings restarts the module.
 
@@ -160,7 +160,7 @@ heart scene clock key puzzle check alert`, in *api 2* also `trash bus computer s
 | `net.mdns('_service._tcp', s => …)` | discovery: `s.name`, `s.ip`, `s.port`, `s.txt`; returns a function that ends the search |
 | `ble.listen(0xFE95, (mac, data, rssi) => …)` | service data from Bluetooth advertisements; returns a function that ends listening |
 | `ble.eager(10)` | since system 2.1.1: listens more closely for 10 minutes (30 at most) when a sensor is silent. Older systems do not have this function |
-| `alert({ icon, big, text })` | flashes on the whole panel until something is pressed, for a minute at most |
+| `alert({ icon, big, text })` | flashes on the whole panel until something is pressed, for a minute at most; *api 14*: `full: true` spreads both texts over all keys in huge letters, `sound` is a speaker from a `speaker` field that plays a chime, `again` repeats it every so many minutes until someone reacts, and `night: true` lets it play at night too |
 | `time.parts(ms, zone)`, `time.from(year, month, day, hour, min, s, zone)` | a date in a time zone, e.g. `Europe/Warsaw`; an empty text is the user's zone; `weekday` 0 is Sunday |
 | `time.mono()` | milliseconds that are not affected by setting the clock; they start again when the panel restarts, and `time.boot` changes then |
 | `boards.set(id, name, { title, note, items })`, `boards.list()`, `boards.url(id, ip)` | a board for the TV; `items`: `{ icon, big, label }` |

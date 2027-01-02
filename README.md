@@ -130,8 +130,8 @@ A panel named "Kitchen" opens at `http://klikaros-kitchen.local`, and `http://kl
 - **Anything a knob does** can also go on a key: volume up, dim the light, skip 15 seconds, next album, playlist or favourite.
 - **Covers** from Sonos and Spotify: the cover of what is playing can be shown on a key. When you pick a track or album
   with a knob, it takes up four keys, next to the title and artist. A key with a playlist, album or Sonos favourite also has its own cover.
-- **Screensaver:** after a minute without use it shows the date, time, weather and cover. Change its keys, delay and the brightness by day
-  and at night in *Layout*, *Screensaver*. Pressing anything goes back to the last page,
+- **Screensaver:** after a minute without use it shows the date, time, weather and cover. Change its keys, delay and brightness
+  in *Layout*, *Screensaver*. Pressing anything goes back to the last page,
   and pressing the key with the cover enlarges it and shows the title. The large cover can also appear by itself when music plays.
 - **Panel lock** under a padlock key: you see the screensaver, and the keys and knobs do nothing except enlarging the cover. Press four keys in order to unlock it,
   following numbers shown on the panel or your own code. A forgotten code is no problem, because you can also unlock the panel in the browser.
@@ -147,6 +147,8 @@ A panel named "Kitchen" opens at `http://klikaros-kitchen.local`, and `http://kl
 - **Scenes** run several commands at once.
 - **Rules** in the *Rules* tab: when something happens, the panel shows a message, blinks a key, plays a chime on a Sonos or Chromecast speaker
   or runs commands. For example, when the washing is done the washer's key blinks until someone presses it, and a cold room triggers a warning.
+  The chime can repeat until someone reacts.
+- **Night** in *System → Night*: shared hours when the panel and screensaver are dimmer and chimes stay silent.
 - **Icon on your phone:** choose “Add to Home screen” in the browser menu ⋮. The panel gets its own icon.
 - **The logo at power-on** of an AKP03E revision 2 can be changed in *System → Panel*: to KlikarOS or your own picture. Later you can restore the Ajazz logo. A screen on GPIO shows KlikarOS or your picture while starting.
 - **Settings backup** is saved to a file. It also contains device keys, passwords and access to accounts from modules, so treat it like a password.

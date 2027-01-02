@@ -1,7 +1,7 @@
 {
  "Czas": "Time",
  "Stoper, minutniki, data i zegary świata.": "Stopwatch, timers, date and world clocks.",
- "Pokazuje upływający czas na klawiszu. Własny minutnik ustawisz na panelu: naciśnij jego klawisz, pokrętłem wybierz minuty, naciśnij pokrętło, wybierz sekundy i naciśnij jeszcze raz, żeby uruchomić. Gotowe minutniki, np. Herbata, ruszają od razu. Gdy minutnik skończy odliczać, cały panel miga, dopóki czegoś nie naciśniesz.": "Shows running time on a key. Set your own timer on the panel: press its key, choose minutes with the knob, press the knob, choose seconds and press again to start. Ready-made timers, such as Tea, start right away. When a timer runs out, the whole panel flashes until you press something.",
+ "Pokazuje upływający czas na klawiszu. Własny minutnik ustawisz na panelu: naciśnij jego klawisz, pokrętłem wybierz minuty, naciśnij pokrętło, wybierz sekundy i naciśnij jeszcze raz, żeby uruchomić. Gotowe minutniki, np. Herbata, ruszają od razu. Gdy minutnik skończy odliczać, cały panel miga, dopóki czegoś nie naciśniesz, a wybrany głośnik może zagrać sygnał.": "Shows running time on a key. Set your own timer on the panel: press its key, choose minutes with the knob, press the knob, choose seconds and press again to start. Ready-made timers, such as Tea, start right away. When a timer runs out, the whole panel flashes until you press something, and a speaker you choose can play a chime.",
  "Minutniki": "Timers",
  "Herbata = 3\nMakaron = 9\nPrzerwa = 15": "Tea = 3\nPasta = 9\nBreak = 15",
  "Zmiana listy zatrzymuje trwające odliczanie.": "Changing the list stops running timers.",
@@ -39,7 +39,7 @@
  "Start, stop, wyzeruj": "Start, stop, reset",
  "Start lub stop": "Start or stop",
  "Wyzeruj": "Reset",
- "Koniec": "Time's up",
+ "Koniec": "Done",
  "minutnik ": "timer ",
  "Zostało ": "Left: ",
  "Wstrzymany, ": "Paused, ",
@@ -58,5 +58,12 @@
  "Ateny=Europe/Athens Auckland=Pacific/Auckland Bali=Asia/Makassar Bangkok=Asia/Bangkok Berlin=Europe/Berlin Bogota=America/Bogota Buenos_Aires=America/Argentina/Buenos_Aires Chicago=America/Chicago Dallas=America/Chicago Delhi=Asia/Kolkata Denver=America/Denver Dubaj=Asia/Dubai Dublin=Europe/Dublin Dżakarta=Asia/Jakarta Hanoi=Asia/Ho_Chi_Minh Hawana=America/Havana Helsinki=Europe/Helsinki Hongkong=Asia/Hong_Kong Honolulu=Pacific/Honolulu Johannesburg=Africa/Johannesburg Kair=Africa/Cairo Katmandu=Asia/Kathmandu Kijów=Europe/Kyiv Kolombo=Asia/Colombo Lagos=Africa/Lagos Lima=America/Lima Lizbona=Europe/Lisbon Londyn=Europe/London Los_Angeles=America/Los_Angeles Madryt=Europe/Madrid Manila=Asia/Manila Meksyk=America/Mexico_City Melbourne=Australia/Melbourne Miami=America/New_York Mumbaj=Asia/Kolkata Nairobi=Africa/Nairobi Nowy_Jork=America/New_York Oslo=Europe/Oslo Paryż=Europe/Paris Pekin=Asia/Shanghai Perth=Australia/Perth Reykjavik=Atlantic/Reykjavik Rio_de_Janeiro=America/Sao_Paulo Rzym=Europe/Rome San_Francisco=America/Los_Angeles Santiago=America/Santiago Seattle=America/Los_Angeles Seul=Asia/Seoul Singapur=Asia/Singapore Stambuł=Europe/Istanbul Sydney=Australia/Sydney Szanghaj=Asia/Shanghai Sztokholm=Europe/Stockholm São_Paulo=America/Sao_Paulo Tajpej=Asia/Taipei Tbilisi=Asia/Tbilisi Tel_Awiw=Asia/Jerusalem Tokio=Asia/Tokyo Toronto=America/Toronto UTC=UTC Vancouver=America/Vancouver Waszyngton=America/New_York Wilno=Europe/Vilnius": "Athens=Europe/Athens Auckland=Pacific/Auckland Bali=Asia/Makassar Bangkok=Asia/Bangkok Beijing=Asia/Shanghai Berlin=Europe/Berlin Bogotá=America/Bogota Buenos_Aires=America/Argentina/Buenos_Aires Cairo=Africa/Cairo Chicago=America/Chicago Colombo=Asia/Colombo Dallas=America/Chicago Delhi=Asia/Kolkata Denver=America/Denver Dubai=Asia/Dubai Dublin=Europe/Dublin Hanoi=Asia/Ho_Chi_Minh Havana=America/Havana Helsinki=Europe/Helsinki Hong_Kong=Asia/Hong_Kong Honolulu=Pacific/Honolulu Istanbul=Europe/Istanbul Jakarta=Asia/Jakarta Johannesburg=Africa/Johannesburg Kathmandu=Asia/Kathmandu Kyiv=Europe/Kyiv Lagos=Africa/Lagos Lima=America/Lima Lisbon=Europe/Lisbon London=Europe/London Los_Angeles=America/Los_Angeles Madrid=Europe/Madrid Manila=Asia/Manila Melbourne=Australia/Melbourne Mexico_City=America/Mexico_City Miami=America/New_York Mumbai=Asia/Kolkata Nairobi=Africa/Nairobi New_York=America/New_York Oslo=Europe/Oslo Paris=Europe/Paris Perth=Australia/Perth Reykjavik=Atlantic/Reykjavik Rio_de_Janeiro=America/Sao_Paulo Rome=Europe/Rome San_Francisco=America/Los_Angeles Santiago=America/Santiago São_Paulo=America/Sao_Paulo Seattle=America/Los_Angeles Seoul=Asia/Seoul Shanghai=Asia/Shanghai Singapore=Asia/Singapore Stockholm=Europe/Stockholm Sydney=Australia/Sydney Taipei=Asia/Taipei Tbilisi=Asia/Tbilisi Tel_Aviv=Asia/Jerusalem Tokyo=Asia/Tokyo Toronto=America/Toronto UTC=UTC Vancouver=America/Vancouver Vienna=Europe/Vienna Vilnius=Europe/Vilnius Warsaw=Europe/Warsaw Washington=America/New_York",
  "Nie znam strefy: ": "Unknown time zone: ",
  "Działa": "Running",
- "Skończy odliczać": "Finishes counting down"
+ "Skończy odliczać": "Finishes counting down",
+ "Sygnał na głośniku": "Chime on a speaker",
+ "Powtarzaj sygnał, aż ktoś zareaguje": "Repeat the chime until someone reacts",
+ "nie": "no",
+ "co minutę": "every minute",
+ "co 2 minuty": "every 2 minutes",
+ "co 5 minut": "every 5 minutes",
+ "Sygnał także w nocy": "Chime at night too"
 }
