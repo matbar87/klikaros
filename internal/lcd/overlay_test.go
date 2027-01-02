@@ -54,7 +54,7 @@ func blob(nodes ...[]prop) []byte {
 func sample(extra ...prop) []byte {
 	return blob(append([]prop{
 		{"compatible", []byte("ilitek,ili9486\x00")}, {"reg", u32(0)}, {"spi-max-frequency", u32(115e6)}, {"regwidth", u32(16)}, {"bgr", u32(0)},
-		{"reset-gpios", u32(0xFFFFFFFF, 25, 1)}, {"dc-gpios", u32(0xFFFFFFFF, 24, 0)}, {"led-gpios", u32(0xFFFFFFFF, 22, 0)},
+		{"reset-gpios", u32(0xFFFFFFFF, 25, 1)}, {"dc-gpios", u32(0xFFFFFFFF, 24, 0)}, {"led-gpios", u32(0xFFFFFFFF, 22, 1)},
 		{"init", u32(0x10000B0, 0, 0x1000011, 0x2000000|200, 0x100003A, 0x55, 0x1000036, 0x28, 0x1000029)},
 	}, extra...), []prop{{"compatible", []byte("ti,ads7846\x00")}, {"reg", u32(1)}, {"interrupts", u32(17, 2)}, {"pendown-gpio", u32(0xFFFFFFFF, 5, 1)}})
 }
@@ -67,6 +67,9 @@ func TestOverlay(t *testing.T) {
 	if d.Name != "mhs35" || d.Width != 480 || d.Height != 320 || d.Speed != 48 || d.Registers != 16 || d.RGB || d.Mirror ||
 		!slices.Equal(d.Pins.All(), []int{24, 25, 5, 22}) || strings.Join(d.Init, ";") != "B0 00;11;wait 200;3A 55;36 28;29" {
 		t.Errorf("%+v", d)
+	}
+	if d, err := Parse(sample(prop{"width", u32(320)}, prop{"height", u32(400)}), ""); err != nil || d.Width != 400 || d.Height != 320 {
+		t.Errorf("wielkość z nakładki: %+v %v", d, err)
 	}
 	b, _ := json.Marshal(d)
 	if e, err := Parse(b, ""); err != nil || e.Name != "mhs35" || len(e.Init) != len(d.Init) {
@@ -142,7 +145,7 @@ func TestOwnScreen(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := config.Screen{Kind: config.GPIO, Model: config.Spare, Own: d, Turn: 90}
+	s := config.Screen{Kind: config.GPIO, Model: "ws35a", Own: d, Turn: 90}
 	m, err := of(&s)
 	if err != nil {
 		t.Fatal(err)

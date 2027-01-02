@@ -182,8 +182,9 @@ func overlay(b []byte) (*config.Display, error) {
 			if p := pin(pen, "pendown-gpio"); p > 0 {
 				d.Pins.Touch = p
 			}
-			if n.cell("led-gpios", 2) == 0 { // podświetlenie włączane stanem wysokim
-				d.Pins.Backlight = pin(n, "led-gpios")
+			d.Pins.Backlight = pin(n, "led-gpios") // znacznik się nie liczy: starsze jądra go pomijały, więc w nakładkach bywa odwrotny
+			if w, h := n.cell("width", 0), n.cell("height", 0); w > 0 && h > 0 {
+				d.Width, d.Height = max(w, h), min(w, h) // w nakładce obraz stoi
 			}
 			if d.Init = sequence(n.cells("init")); d.Init == nil {
 				if drv.init == nil {

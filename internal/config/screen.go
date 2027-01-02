@@ -118,7 +118,7 @@ func (s *Screen) Choose(model string, own *Display) {
 		s.Was = &was
 	}
 	if own != nil {
-		model = Spare
+		model = own.spare()
 	}
 	s.Model, s.Own, s.Touch, s.Seen = model, own, nil, false
 	s.Swap, s.Negative = false, false
@@ -132,8 +132,16 @@ func (s *Screen) Label() string {
 	return s.Model
 }
 
-// Spare to model zapisywany obok wgranego opisu, żeby starsza wersja systemu, która opisów nie zna, przyjęła ustawienia.
-const Spare = "ws35a"
+// spare to model zapisywany obok wgranego opisu, żeby starsza wersja systemu, która opisów nie zna, przyjęła ustawienia.
+// Taka wersja włączy jego wyjścia, więc nie mogą trafić na przyciski ani dotyk tego ekranu.
+func (d *Display) spare() string {
+	for _, n := range append([]int{d.Pins.Touch}, d.Pins.Buttons...) {
+		if n == 24 || n == 25 { // DC i RESET modelu ws35a; ws32b ma je na 22 i 27
+			return "ws32b"
+		}
+	}
+	return "ws35a"
+}
 
 // Revert przywraca poprzedni ekran. Układ zostaje, chyba że tamten ekran ma inny kształt.
 func (s *Screen) Revert() {

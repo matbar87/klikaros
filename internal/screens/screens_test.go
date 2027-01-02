@@ -418,9 +418,11 @@ func TestTrial(t *testing.T) {
 		t.Errorf("wrócił inny ekran: %+v", g)
 	}
 	// Model z tą samą liczbą przycisków zachowuje zmiany układu. Po restarcie nikt nie odlicza.
-	own.Pins.Buttons = []int{18, 23, 5}
+	own.Pins.Buttons = []int{18, 23, 24}
 	m.Try(s.ID)
-	choose("", own)
+	if choose("", own); get().Model != "ws32b" { // starsza wersja systemu nie może sterować pinem przycisku
+		t.Error("model zapasowy", get().Model)
+	}
 	m.trial = nil
 	if m.check(); get().Own != nil || get().Layout.Pages[0].Name != "W trakcie" {
 		t.Error("po restarcie")
