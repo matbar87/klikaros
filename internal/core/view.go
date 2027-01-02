@@ -430,8 +430,10 @@ func (e *Engine) spinTick(now time.Time) {
 	p := &e.layout.Pages[*at]
 	if v := e.viewOf(p.View); v != nil && here >= 0 {
 		_, _, n := e.sheet(p.View, v, 0, p.Keys)
-		for s := e.sub(p) + 1; s < n; s++ {
-			if e.shape.Main() > config.Keys || v.Pages[s].Auto { // na większym ekranie podstrony powstają z tego, co się nie zmieściło
+		wide := e.shape.Main() > config.Keys // podstrony powstają tu z tego, co się nie zmieściło, więc idą wszystkie albo żadna
+		some := slices.ContainsFunc(v.Pages[1:], func(s Scene) bool { return s.Auto })
+		for s := e.sub(p) + 1; s < n && some; s++ {
+			if wide || v.Pages[s].Auto {
 				e.subAt[p.ID], e.spin.at = s, now
 				e.touch()
 				return
@@ -589,7 +591,7 @@ func (e *Engine) playerView(x *Entity) *Vista {
 	}
 	sleeps := !on && x.can("power") // telewizor trzeba najpierw włączyć
 	if sleeps && x.State != "offline" {
-		title = lang.T("Wyłączony")
+		title = cmp.Or(x.Status, lang.T("Wyłączony")) // także „Włącza się”
 	}
 	play := Spot{Item: render.Item{Icon: "play", Press: true, On: on}, Do: "toggle"}
 	if on {
