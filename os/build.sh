@@ -67,7 +67,7 @@ P=$B/paczka; rm -rf "$P"; mkdir -p "$P"
 cp "$B/initramfs" "$P/"
 echo "$VERSION" >"$P/version.txt"
 echo "console=tty1 quiet consoleblank=60 panic=10 net.ifnames=0" >"$P/cmdline.txt"
-for f in kernel.img kernel7.img bcm2708-rpi-zero-w.dtb bcm2710-rpi-zero-2-w.dtb bcm2710-rpi-3-b.dtb bcm2710-rpi-3-b-plus.dtb; do fw "boot/$f" >"$P/$f"; done
+for f in kernel.img kernel7.img bcm27{08-rpi-zero-w,08-rpi-b-rev1,08-rpi-b,08-rpi-b-plus,09-rpi-2-b,10-rpi-2-b,10-rpi-zero-2-w,10-rpi-3-b,10-rpi-3-b-plus}.dtb; do fw "boot/$f" >"$P/$f"; done
 for f in "$P"/*.dtb; do python3 -I os/spi.py "$f"; done
 tar -C "$P" --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$SOURCE_DATE_EPOCH" -cf "$D/system-$VERSION.tar" $(ls "$P")
 

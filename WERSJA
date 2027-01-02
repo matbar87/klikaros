@@ -1,5 +1,5 @@
 2.8.0
-- System działa też na Raspberry Pi 3B, 3B+ i 3A+. To ten sam obraz co dla Zero.
+- System działa też na Raspberry Pi 1B, 1B+, 2B, 3B, 3B+ i 3A+. To ten sam obraz co dla Zero. Pi 1 i 2 nie mają Wi-Fi, więc potrzebują kabla sieciowego.
 - Na 3B+ i 3A+ lista sieci pokazuje także Wi-Fi 5 GHz.
 - Obraz i aktualizacje są mniejsze o około 1 MB.
 

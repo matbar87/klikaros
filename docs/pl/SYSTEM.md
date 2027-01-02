@@ -11,7 +11,7 @@ Makiety z początku prac: https://claude.ai/artifact/LFhvieLekQvCFyAFo23MuG
 | 1, FAT, 256 MB | pliki startowe Raspberry Pi, `config.txt`, dwie kopie systemu: `a/` i `b/` | tylko przy aktualizacji |
 | 2, ext4, 64 MB | ustawienia, moduły ze sklepu, własne ikony, hasło Wi-Fi | przy zmianie ustawień |
 
-Każda kopia to dwa jądra (jedno dla Zero W, drugie dla Zero 2 W i Pi 3), opisy sprzętu każdej płytki i jeden plik `initramfs`, który rozpakowuje się do RAM-u. Są w nim BusyBox,
+Każda kopia to dwa jądra (jedno dla Zero W i Pi 1, drugie dla Zero 2 W, Pi 2 i Pi 3), opisy sprzętu każdej płytki i jeden plik `initramfs`, który rozpakowuje się do RAM-u. Są w nim BusyBox,
 `wpa_supplicant`, sterowniki, oprogramowanie kart Wi-Fi i Bluetooth oraz program `ajazz`. Po starcie karta służy tylko do
 zapisu ustawień. Dziennik zostaje w pamięci i znika po wyłączeniu.
 
@@ -117,7 +117,8 @@ uprawnień administratora (porty 443 i 123), QEMU oraz wydań 1.0.0 i 1.0.1 zbud
 
 | Scenariusz | Co sprawdza |
 |---|---|
-| `podstawy`, `zero2`, `pi3`, `pi3plus` | start, panel, kod, logowanie, zmiana strony na każdej płytce |
+| `podstawy`, `zero2`, `pi1`, `pi1plus`, `pi2`, `pi3`, `pi3plus` | start, panel, kod, logowanie, zmiana strony na każdej płytce |
+| `bezsieci` | płytka bez Wi-Fi i kabla: panel prosi o kabel |
 | `wifi`, `wifitxt` | własna sieć, złe i dobre hasło, ponowny start, plik `wifi.txt` |
 | `gpio` | sterownik ekranu na GPIO, wybór modelu i start bez panelu USB; wymaga QEMU 9 |
 | `bezpanelu`, `slepawifi` | plik `HASLO.txt` albo `PASSWORD.txt` na karcie, gdy panel nie działa |

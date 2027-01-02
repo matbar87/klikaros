@@ -25,7 +25,7 @@ func TestBoard(t *testing.T) {
 		t.Errorf("Zero: %q", v)
 	}
 	write("plytka", "raspberrypi,3-model-b\x00brcm,bcm2837")
-	if v := b.Previous(); v != "" || b.CanTry() == nil {
+	if v := b.Previous(); v != "" || b.CanTry() == nil || b.Zero() {
 		t.Errorf("Pi 3: %q", v)
 	}
 	write("b/bcm2710-rpi-3-b.dtb", "d")

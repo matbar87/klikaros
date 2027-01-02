@@ -48,7 +48,8 @@ type Status struct {
 	IP       string    `json:"ip,omitempty"`
 	Error    string    `json:"error,omitempty"`
 	Networks []Network `json:"networks,omitempty"`
-	Password string    `json:"-"` // hasło własnej sieci, tylko na ekran panelu
+	Password string    `json:"-"`        // hasło własnej sieci, tylko na ekran panelu
+	Wireless bool      `json:"wireless"` // czy jest karta Wi-Fi
 }
 
 type Manager struct {
@@ -74,7 +75,13 @@ func psk(ssid, password string) string {
 	return hex.EncodeToString(k)
 }
 
-func (m *Manager) Status() Status { m.mu.Lock(); defer m.mu.Unlock(); return m.st }
+func (m *Manager) Status() Status {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	s := m.st
+	s.Wireless = wifiIface() != ""
+	return s
+}
 
 func (m *Manager) set(f func(*Status)) {
 	m.mu.Lock()

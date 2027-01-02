@@ -9,7 +9,7 @@
 | 1, FAT, 256 MB | Raspberry Pi boot files, `config.txt`, two copies of the system: `a/` and `b/` | only during an update |
 | 2, ext4, 64 MB | settings, modules from the store, custom icons, Wi-Fi password | when settings change |
 
-Each copy is two kernels (one for the Zero W, the other for the Zero 2 W and Pi 3), hardware descriptions of each board and one `initramfs` file that unpacks into RAM. It contains BusyBox,
+Each copy is two kernels (one for the Zero W and Pi 1, the other for the Zero 2 W, Pi 2 and Pi 3), hardware descriptions of each board and one `initramfs` file that unpacks into RAM. It contains BusyBox,
 `wpa_supplicant`, drivers, firmware for the Wi-Fi and Bluetooth chips, and the `ajazz` program. After boot the card is used only
 for saving settings. The log stays in memory and is lost when the power goes off.
 
@@ -117,7 +117,8 @@ administrator rights (ports 443 and 123), QEMU, and releases 1.0.0 and 1.0.1 bui
 
 | Scenario | What it checks |
 |---|---|
-| `podstawy`, `zero2`, `pi3`, `pi3plus` | boot, panel, code, sign-in, changing pages on every board |
+| `podstawy`, `zero2`, `pi1`, `pi1plus`, `pi2`, `pi3`, `pi3plus` | boot, panel, code, sign-in, changing pages on every board |
+| `bezsieci` | a board without Wi-Fi or a cable: the panel asks for a cable |
 | `wifi`, `wifitxt` | own network, wrong and right password, another boot, the `wifi.txt` file |
 | `gpio` | the GPIO screen driver, choosing a model and starting without a USB panel; needs QEMU 9 |
 | `bezpanelu`, `slepawifi` | the password file on the card when the panel doesn't work |

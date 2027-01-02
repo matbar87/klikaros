@@ -9,6 +9,10 @@ boot_delay=0
 hdmi_force_hotplug=1
 [pi0]
 kernel=kernel.img
+[pi1]
+kernel=kernel.img
+[pi2]
+kernel=kernel7.img
 [pi02]
 kernel=kernel7.img
 [pi3]

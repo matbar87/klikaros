@@ -27,6 +27,7 @@ type card struct {
 	log    func() string
 	pass   string
 	last   string
+	zero   bool          // Zero ma dwa małe gniazda i potrzebuje przejściówki OTG
 	kick   chan struct{} // ustawiono hasło do konfiguratora
 }
 
@@ -109,8 +110,12 @@ func (c *card) why(devs []string, attached string) string {
 	if attached == "" {
 		why = lang.T("System widzi urządzenia USB, ale żadne nie działa jako panel. Prześlij ten opis autorowi systemu.")
 		if len(devs) == 0 {
-			why = lang.T("Raspberry Pi nie widzi żadnego urządzenia USB. Sprawdź po kolei:\n") +
-				lang.T("1. Panel musi być w porcie USB, a zasilacz w porcie PWR IN (bliżej rogu płytki).\n") +
+			why = lang.T("Raspberry Pi nie widzi żadnego urządzenia USB. Sprawdź po kolei:\n")
+			if !c.zero {
+				return why + lang.T("1. Panel musi być w dużym gnieździe USB. Spróbuj też innego.\n") +
+					lang.T("2. Kabel panelu musi przesyłać dane. Kable do ładowania często tego nie robią.")
+			}
+			why += lang.T("1. Panel musi być w porcie USB, a zasilacz w porcie PWR IN (bliżej rogu płytki).\n") +
 				lang.T("   Po zamianie panel świeci logo, ale nie dostaje danych.\n") +
 				lang.T("2. Przejściówka z micro USB musi być typu OTG.\n") +
 				lang.T("3. Kabel panelu musi przesyłać dane. Kable do ładowania często tego nie robią.")

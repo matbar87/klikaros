@@ -153,6 +153,9 @@ func run(data, bootDir string, port int, pi bool, logs *ring) error {
 				take.set("sieć", &core.Looks{{State: "nav", Icon: "wifi", Label: netcfg.APName}, {State: "info", Icon: "key", Label: lang.T("Hasło:")},
 					{State: "info", Big: p[:2]}, {State: "info", Big: p[2:4]}, {State: "info", Big: p[4:6]}, {State: "info", Big: p[6:]}})
 				console(lang.T("Połącz telefon z siecią ") + netcfg.APName + lang.T(", hasło ") + p + lang.T(", potem otwórz http://") + netcfg.APIP)
+			} else if s.Mode == "off" && cfg.Get().Password == "" { // Pi 1 i 2 nie mają Wi-Fi
+				take.set("sieć", &core.Looks{{State: "nav", Icon: "globe", Label: lang.T("Brak sieci")}, {State: "info", Text: lang.T("Podłącz kabel sieciowy")}})
+				console(lang.T("Podłącz kabel sieciowy"))
 			} else {
 				take.set("sieć", nil)
 			}
@@ -168,7 +171,7 @@ func run(data, bootDir string, port int, pi bool, logs *ring) error {
 			}
 		}
 		srv.Net, h.net, srv.CardPass = n, n, n.Pass
-		c := &card{boot: boot, cfg: cfg, engine: engine, net: n, log: logs.String, pass: n.Pass, kick: make(chan struct{}, 1)}
+		c := &card{boot: boot, cfg: cfg, engine: engine, net: n, log: logs.String, pass: n.Pass, zero: boot.Zero(), kick: make(chan struct{}, 1)}
 		srv.Secured = func() {
 			select {
 			case c.kick <- struct{}{}:

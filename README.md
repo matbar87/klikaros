@@ -4,7 +4,7 @@
 
 *[Polska wersja](README.pl.md)*
 
-A small operating system for the Raspberry Pi Zero W, Zero 2 W and 3 that controls your home from an Ajazz panel or a small Waveshare
+A small operating system for the Raspberry Pi Zero W, Zero 2 W, 1, 2 and 3 that controls your home from an Ajazz panel or a small Waveshare
 touch screen. It boots into RAM, shows the state of your devices on the keys and is set up in a browser on your
 home network. The panel's own firmware does not need to be changed.
 
@@ -16,12 +16,32 @@ KlikarOS is an independent project. It is not made or supported by Ajazz or Wave
 
 | | |
 |---|---|
-| **Raspberry Pi Zero W**, **Zero 2 W**, **3B**, **3B+** or **3A+** | A small computer with Wi-Fi. KlikarOS is made for the slowest one, the Zero W, so a faster one is not needed. The Pi 3 has only been tested in simulation so far. |
+| **Raspberry Pi** | Ideally a Zero W: KlikarOS is made for it, so a faster model is not needed. The others are in the [list below](#which-raspberry-pi-works). |
 | **A screen** | At least one from the list below. One Raspberry Pi can run a USB panel and a GPIO screen at the same time; each has its own key layout. |
 | **micro SD card** | 1 GB or more. The system takes up little space and only writes to the card when you change something. |
 | **OTG adapter** | Only for a USB panel and only with a Zero: from micro USB to a regular USB-A socket. The panel's cable plugs into it. |
 | **5 V power supply** | With a micro USB plug, ideally 2.5 A. It powers the panel too. |
-| **Wi-Fi** | The Zero and 3B only see 2.4 GHz networks; the 3B+ and 3A+ also see 5 GHz. You can use a network cable instead: directly in the 3B and 3B+, through a USB network adapter in the others. |
+| **Home network** | Wi-Fi or a cable, depending on the Raspberry Pi model. |
+
+### Which Raspberry Pi works
+
+There is one image for all models.
+
+| Model | Network | Connecting a USB panel | Tested |
+|---|---|---|---|
+| **Zero W**, **Zero WH** | 2.4 GHz Wi-Fi | through an OTG adapter | on real hardware |
+| **Zero 2 W** | 2.4 GHz Wi-Fi | through an OTG adapter | in simulation only |
+| **3A+** | 2.4 and 5 GHz Wi-Fi | directly | in simulation only |
+| **3B** | 2.4 GHz Wi-Fi or a cable | directly | in simulation only |
+| **3B+** | 2.4 and 5 GHz Wi-Fi or a cable | directly | in simulation only |
+| **2B** | cable only | directly | in simulation only |
+| **1B**, **1B+** | cable only | directly | in simulation only |
+
+- The simulation does not cover the Wi-Fi, Bluetooth or network port of these boards. If you run KlikarOS on one of them, please tell us in *Issues* how it works.
+- Models 1 and 2 have no Bluetooth either, so they cannot receive Xiaomi sensors directly.
+- The Pi 1B has weak USB ports. Connect the panel through a USB hub with its own power supply. Instead of a micro SD card it needs a full-size SD card or an adapter.
+- Models with a single USB port can use a network cable through a USB hub with a network adapter.
+- **Not supported:** Raspberry Pi 4, 400, 5 and 500, the Zero without a “W” in its name, 1A, 1A+, Compute Module and Pico.
 
 ### Supported screens
 
@@ -48,7 +68,7 @@ Hold the Raspberry Pi with the row of pins at the top and the card slot on the l
 
 The ports look the same, but only `USB` carries data. In the other one the panel lights up with its logo and nothing else happens.
 
-On a **Raspberry Pi 3** it is simpler: connect the panel to any of the large USB ports and the power supply to the only micro USB port.
+On a **Raspberry Pi 1, 2 and 3** it is simpler: connect the panel to any of the large USB ports and the power supply to the only micro USB port.
 
 ### GPIO screen
 
@@ -57,6 +77,7 @@ On a **Raspberry Pi 3** it is simpler: connect the panel to any of the large USB
 3. Connect the power supply, on a Zero to the `PWR` port.
 
 The Raspberry Pi Zero **W** often comes without soldered pins. The **WH** version has them; on a plain W you need to solder them on.
+The oldest Pi 1B (Rev 1, from 2012) has its pins wired differently and does not support the 3.2″ (B) screen.
 The screen stays dark or white until you choose its model in the configurator, because the system cannot recognise such a screen by itself.
 For the first installation follow [Install without a USB panel](#install-without-a-usb-panel).
 
@@ -67,7 +88,7 @@ For the first installation follow [Install without a USB panel](#install-without
    Choose your Raspberry Pi model, then *Use custom* at the bottom of the system list and the downloaded file, and finally the card.
    Skip the extra settings: they are for a different system. Writing erases everything on the card.
 3. Put the card in the Raspberry Pi and connect the power. When the system has started, the first instructions appear on the keys.
-4. Give it your Wi-Fi details in one of two ways:
+4. Connect a network cable and go to step 5, or give it your Wi-Fi details in one of two ways:
    - **with a phone:** connect to the `KlikarOS-Setup` network. The password is shown on the keys. The page
      for choosing a network opens by itself. If it doesn't, go to `http://192.168.4.1`.
    - **on a computer:** before putting the card into the Raspberry Pi, create a file named `wifi.txt` on it:
@@ -83,7 +104,7 @@ For the first installation follow [Install without a USB panel](#install-without
 
 Later versions install from the *System* tab, without taking out the card.
 
-Instead of Wi-Fi you can connect a network cable. You can change the language later in the *System* tab.
+You can change the language later in the *System* tab.
 
 ### Install without a USB panel
 
@@ -97,7 +118,7 @@ If you only have a GPIO screen, there is nowhere to show the code and password, 
 
 The password `12345678` stops working once you set your own. From then on the password of the emergency network is shown in the *System* tab and in the file `PASSWORD.txt` on the card.
 
-**The panel shows only a logo?** Most often the cables are swapped: the panel belongs in the `USB` port and the power supply in `PWR`.
+**The panel shows only a logo?** On a Zero the cables are most often swapped: the panel belongs in the `USB` port and the power supply in `PWR`.
 If they are right, connect your phone to the `KlikarOS-Setup` network with the password `12345678` and open `http://192.168.4.1`.
 The page tells you what the system sees on USB. Enter `12345678` instead of the code from the keys as well. This password works only without
 a panel and until you set your own. After that the emergency password is in the file `PASSWORD.txt` on the card.

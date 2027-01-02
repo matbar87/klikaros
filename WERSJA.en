@@ -1,5 +1,5 @@
 2.8.0
-- The system also runs on the Raspberry Pi 3B, 3B+ and 3A+. It is the same image as for the Zero.
+- The system also runs on the Raspberry Pi 1B, 1B+, 2B, 3B, 3B+ and 3A+. It is the same image as for the Zero. The Pi 1 and 2 have no Wi-Fi, so they need a network cable.
 - On the 3B+ and 3A+ the network list also shows 5 GHz Wi-Fi.
 - The image and updates are about 1 MB smaller.
 

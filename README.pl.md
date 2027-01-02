@@ -4,7 +4,7 @@
 
 *[English version](README.md)*
 
-Mały system operacyjny na Raspberry Pi Zero W, Zero 2 W i 3, który steruje domem z panelu Ajazz albo małego ekranu dotykowego Waveshare. Startuje do pamięci RAM,
+Mały system operacyjny na Raspberry Pi Zero W, Zero 2 W, 1, 2 i 3, który steruje domem z panelu Ajazz albo małego ekranu dotykowego Waveshare. Startuje do pamięci RAM,
 pokazuje na klawiszach stan urządzeń i daje się ustawić w przeglądarce, w sieci domowej.
 Oprogramowania samego panelu nie trzeba zmieniać.
 
@@ -16,12 +16,32 @@ KlikarOS to niezależny projekt. Nie tworzą go ani nie wspierają firmy Ajazz i
 
 | | |
 |---|---|
-| **Raspberry Pi Zero W**, **Zero 2 W**, **3B**, **3B+** albo **3A+** | Mały komputer z Wi-Fi. KlikarOS powstał z myślą o najwolniejszym Zero W, więc szybszy nie jest potrzebny. Na Pi 3 działa na razie tylko w symulacji. |
+| **Raspberry Pi** | Najlepiej Zero W: KlikarOS powstał z myślą o nim, więc szybszy model nie jest potrzebny. Pozostałe są na [liście poniżej](#które-raspberry-pi-działa). |
 | **Ekran** | Co najmniej jeden z listy poniżej. Do jednego Raspberry Pi możesz podpiąć panel USB i ekran na GPIO naraz; każdy ma własny układ klawiszy. |
 | **Karta micro SD** | Co najmniej 1 GB. System zajmuje mało miejsca i zapisuje na karcie tylko zmiany ustawień. |
 | **Przejściówka OTG** | Tylko do panelu USB i tylko przy Zero: z micro USB na zwykłe gniazdo USB-A. Do niej wchodzi kabel panelu. |
 | **Zasilacz 5 V** | Z wtyczką micro USB, najlepiej 2,5 A. Zasila też panel. |
-| **Wi-Fi** | Zero i 3B widzą tylko sieci 2,4 GHz, a 3B+ i 3A+ także 5 GHz. Zamiast Wi-Fi może być kabel: wprost do 3B i 3B+, a do pozostałych przez kartę sieciową USB. |
+| **Sieć domowa** | Wi-Fi albo kabel, zależnie od modelu Raspberry Pi. |
+
+### Które Raspberry Pi działa
+
+Obraz jest jeden dla wszystkich modeli.
+
+| Model | Sieć | Podłączenie panelu USB | Sprawdzony |
+|---|---|---|---|
+| **Zero W**, **Zero WH** | Wi-Fi 2,4 GHz | przez przejściówkę OTG | na prawdziwym sprzęcie |
+| **Zero 2 W** | Wi-Fi 2,4 GHz | przez przejściówkę OTG | tylko w symulacji |
+| **3A+** | Wi-Fi 2,4 i 5 GHz | wprost | tylko w symulacji |
+| **3B** | Wi-Fi 2,4 GHz albo kabel | wprost | tylko w symulacji |
+| **3B+** | Wi-Fi 2,4 i 5 GHz albo kabel | wprost | tylko w symulacji |
+| **2B** | tylko kabel | wprost | tylko w symulacji |
+| **1B**, **1B+** | tylko kabel | wprost | tylko w symulacji |
+
+- Symulacja nie obejmuje Wi-Fi, Bluetooth ani gniazda sieciowego tych płytek. Jeśli uruchomisz KlikarOS na którejś z nich, napisz w *Issues*, jak działa.
+- Modele 1 i 2 nie mają też Bluetooth, więc nie odbiorą czujników Xiaomi bezpośrednio.
+- Pi 1B ma słabe gniazda USB. Panel podłącz przez koncentrator z własnym zasilaniem. Zamiast karty micro SD potrzebuje dużej karty SD albo przejściówki.
+- Modele z jednym gniazdem USB mogą dostać kabel sieciowy przez koncentrator USB z kartą sieciową.
+- **Nie działają:** Raspberry Pi 4, 400, 5 i 500, Zero bez „W” w nazwie, 1A, 1A+, Compute Module i Pico.
 
 ### Jakie ekrany działają
 
@@ -48,7 +68,7 @@ Trzymaj Raspberry Pi rzędem pinów do góry, a gniazdem karty w lewo. Z dwóch 
 
 Gniazda wyglądają tak samo, ale dane idą tylko przez `USB`. W drugim panel zaświeci swoim logo i nic więcej się nie stanie.
 
-Na **Raspberry Pi 3** jest prościej: panel podłącz do dowolnego dużego gniazda USB, a zasilacz do jedynego gniazda micro USB.
+Na **Raspberry Pi 1, 2 i 3** jest prościej: panel podłącz do dowolnego dużego gniazda USB, a zasilacz do jedynego gniazda micro USB.
 
 ### Ekran na złączu GPIO
 
@@ -57,6 +77,7 @@ Na **Raspberry Pi 3** jest prościej: panel podłącz do dowolnego dużego gniaz
 3. Podłącz zasilacz, w Zero do gniazda `PWR`.
 
 Raspberry Pi Zero **W** często nie ma wlutowanych pinów. Są w wersji **WH**, a do zwykłej trzeba je dolutować.
+Najstarsze Pi 1B (Rev 1, z 2012 roku) ma inaczej połączone piny i nie obsłuży ekranu 3.2″ (B).
 Ekran pozostaje ciemny albo biały, dopóki nie wybierzesz jego modelu w konfiguratorze: takiego ekranu system nie potrafi sam rozpoznać.
 Przy pierwszej instalacji postępuj według [Instalacji bez panelu USB](#instalacja-bez-panelu-usb).
 
@@ -67,7 +88,7 @@ Przy pierwszej instalacji postępuj według [Instalacji bez panelu USB](#instala
    Wybierz swój model Raspberry Pi, potem „Use custom” na dole listy systemów i pobrany plik, a na końcu kartę.
    Dodatkowe ustawienia pomiń, bo są dla innego systemu. Zapis usuwa wszystko, co było na karcie.
 3. Włóż kartę do Raspberry Pi i podłącz zasilanie. Gdy system się uruchomi, na klawiszach pojawią się pierwsze wskazówki.
-4. Podaj Wi-Fi na jeden z dwóch sposobów:
+4. Podłącz kabel sieciowy i przejdź do punktu 5 albo podaj Wi-Fi na jeden z dwóch sposobów:
    - **telefonem:** połącz się z siecią `KlikarOS-Setup`. Hasło jest na klawiszach. Strona z wyborem sieci otworzy się
      sama, a jeśli nie, wejdź na `http://192.168.4.1`.
    - **na komputerze:** zanim włożysz kartę do Raspberry Pi, utwórz na niej plik `wifi.txt`:
@@ -83,7 +104,7 @@ Przy pierwszej instalacji postępuj według [Instalacji bez panelu USB](#instala
 
 Następne wersje zainstalujesz z zakładki *System*, bez wyjmowania karty.
 
-Zamiast Wi-Fi można podłączyć kabel sieciowy. Język zmienisz też później, w zakładce *System*.
+Język zmienisz też później, w zakładce *System*.
 Panele zaktualizowane ze starszej wersji zostają przy polskim, a adres `http://ajazz.local` nadal w nich działa.
 
 ### Instalacja bez panelu USB
@@ -98,7 +119,7 @@ Gdy masz tylko ekran na GPIO, kodu i hasła nie ma gdzie pokazać, ale wszystko 
 
 Hasło `12345678` przestaje działać, gdy ustawisz własne. Hasło do sieci awaryjnej pokazuje odtąd zakładka *System* i plik `HASLO.txt` na karcie.
 
-**Panel pokazuje tylko logo?** Najczęściej kable są zamienione: panel ma być w porcie `USB`, a zasilacz w `PWR`. Jeśli są
+**Panel pokazuje tylko logo?** W Zero najczęściej kable są zamienione: panel ma być w porcie `USB`, a zasilacz w `PWR`. Jeśli są
 dobrze, połącz telefon z siecią `KlikarOS-Setup` hasłem `12345678` i otwórz `http://192.168.4.1`. Strona napisze, co system widzi na
 USB. Zamiast kodu z klawiszy też wpisz `12345678`. To hasło działa tylko bez panelu i do czasu ustawienia własnego. Później
 hasło awaryjne jest w pliku `HASLO.txt` na karcie (po angielsku `PASSWORD.txt`).

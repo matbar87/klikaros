@@ -1597,7 +1597,7 @@ function drawSystem() {
     if (n) {
       kids.push(h('p.dim', null, n.ssid ? 'Wi‑Fi: ' + n.ssid : n.mode === 'online' ? tr('Połączenie kablem') : ''), n.error && h('p.err', null, n.error));
       const ssid = h('input', { list: 'sieci', autocapitalize: 'none' }), pass = h('input', { type: 'password', autocomplete: 'off' }), dl = h('datalist', { id: 'sieci' });
-      kids.push(h('details', { ontoggle: async e => { if (e.target.open) try { put(dl, ...(await api('POST', 'wifi/scan', {}) || []).map(x => h('option', { value: x.ssid }))); } catch (x) { /* nazwę można wpisać ręcznie */ } } },
+      if (n.wireless) kids.push(h('details', { ontoggle: async e => { if (e.target.open) try { put(dl, ...(await api('POST', 'wifi/scan', {}) || []).map(x => h('option', { value: x.ssid }))); } catch (x) { /* nazwę można wpisać ręcznie */ } } },
         h('summary', null, tr('Zmień Wi‑Fi')), h('div.col', null, field(tr('Nazwa sieci'), ssid), dl, field(tr('Hasło do Wi‑Fi'), pass), reveal(pass), h('p.hint', null, tr('Jeśli nowe dane nie zadziałają, panel wróci do obecnej sieci.')),
           act(tr('Połącz'), 'main', async () => { await api('POST', 'wifi', { ssid: ssid.value, password: pass.value }); toast(tr('Panel łączy się z siecią ') + ssid.value); }))));
     }

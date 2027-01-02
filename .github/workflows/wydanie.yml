@@ -39,7 +39,7 @@ jobs:
       - name: Próba w emulatorze
         run: |
           python3 -m venv ~/v && ~/v/bin/pip -q install fdt pillow
-          sudo -E env PATH="$PATH" QEMU_WERSJA="$WERSJA" timeout 600 ~/v/bin/python test/qemu.py podstawy zero2 pi3
+          sudo -E env PATH="$PATH" QEMU_WERSJA="$WERSJA" timeout 900 ~/v/bin/python test/qemu.py podstawy zero2 pi1 pi2 pi3
       - name: Podpis
         env: { AJAZZ_KLUCZ: '${{ secrets.AJAZZ_KLUCZ }}' }
         run: go run ./cmd/wydanie system WERSJA "dist/system-$WERSJA.tar" dist

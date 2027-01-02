@@ -310,15 +310,21 @@ func other(s string) string {
 	return "a"
 }
 
+// Zero mówi, czy to Raspberry Pi Zero; tak samo traktuje nieznaną płytkę.
+func (b *Boot) Zero() bool {
+	c, _ := os.ReadFile(b.Board)
+	return len(c) == 0 || strings.Contains(string(c), "raspberrypi,model-zero")
+}
+
 // Previous zwraca wersję w drugiej kopii albo pusty tekst.
 func (b *Boot) Previous() string {
 	r := b.Running()
 	if r == "" {
 		return ""
 	}
-	if c, _ := os.ReadFile(b.Board); strings.Contains(string(c), "raspberrypi,3-") {
-		if l, _ := filepath.Glob(filepath.Join(b.Dir, other(r), "bcm2710-rpi-3-*.dtb")); len(l) == 0 {
-			return "" // wersje sprzed 2.8.0 nie uruchomią się na Pi 3, a karta mogła wcześniej pracować w Zero
+	if !b.Zero() {
+		if _, err := os.Stat(filepath.Join(b.Dir, other(r), "bcm2710-rpi-3-b.dtb")); err != nil {
+			return "" // wersje sprzed 2.8.0 uruchomią się tylko na Zero, a karta mogła wcześniej w nim pracować
 		}
 	}
 	v, _ := os.ReadFile(filepath.Join(b.Dir, other(r), "version.txt"))
