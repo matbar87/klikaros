@@ -447,7 +447,17 @@ func TestRingEnds(t *testing.T) {
 	if e.Idle(0) {
 		t.Error("automatyczna aktualizacja przerwałaby sygnał")
 	}
-	e.Alert(Alert{From: "m", Text: "Makaron", Stop: true}) // inny minutnik
+	e.Alert(Alert{From: "m", Text: "Makaron", Stop: true})               // inny minutnik
+	e.Alert(Alert{From: "m", Key: "drugi", Text: "Herbata", Stop: true}) // inny o tej samej nazwie
+	time.Sleep(30 * time.Millisecond)
+	both(true)
+	e.Alert(Alert{From: "m", Text: "Herbata", Stop: true})
+	both(false)
+	for range 200 { // następny sygnał zaczyna się dokładnie wtedy, gdy kończy się poprzedni
+		e.Alert(a)
+		e.Alert(Alert{From: "m", Text: "Herbata", Stop: true})
+		e.Alert(a)
+	}
 	time.Sleep(30 * time.Millisecond)
 	both(true)
 	e.Alert(Alert{From: "m", Text: "Herbata", Stop: true})

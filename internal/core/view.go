@@ -383,7 +383,7 @@ func (e *Engine) spinning() bool {
 // spinTick zmienia widok, gdy przyszła pora. Dotknięcie panelu odkłada to na ViewWait sekund.
 func (e *Engine) spinTick(now time.Time) {
 	saver := e.saver && e.pcfg.SaverViews
-	auto := !e.saver && e.pcfg.ViewAuto && e.layout.Pages[e.page].View != ""
+	auto := !e.saver && e.pcfg.ViewAuto && e.layout.Pages[e.page].View != "" && !e.layout.Pages[e.page].Still
 	if !saver && !auto || e.asleep || e.control != nil || e.dial != nil || e.edit != nil || e.calib != nil || e.takeover != nil || e.alert != nil || e.overlay != nil || e.unlocking != nil {
 		if !saver {
 			e.spin.at = now

@@ -122,7 +122,7 @@ Panel o nazwie „Kuchnia” otwiera się pod `http://klikaros-kuchnia.local`, a
   (PNG, JPG lub SVG) i wybrać jeden z motywów ikon.
 - **Gotowe widoki** na cały panel: dzisiejszy dzień, pogoda, powietrze, kalendarz, odjazdy, śmieci, minutniki, pralka, klimatyzacja i muzyka z okładką.
   Dodasz je w „Układ”, „Dodaj gotowe widoki”. Duże pokrętło przechodzi po widokach i podstronach, a pozostałe sterują tym, co widać.
-  Widoki mogą zmieniać się same co ustalony czas, na stronach albo jako wygaszacz. Gdy ktoś używa panelu, czekają.
+  Widoki mogą zmieniać się same co ustalony czas, na stronach albo jako wygaszacz („Zmienianie widoków”). Gdy ktoś używa panelu, czekają.
 - **Okrągłe przyciski i pokrętła** domyślnie zmieniają strony i jasność. Każdemu możesz przypisać coś innego,
   dla jednej strony albo dla wszystkich.
 - **Ekran dotykowy:** przesunięcie palcem w lewo lub w prawo zmienia stronę, a w górę lub w dół podstronę. Przytrzymanie działa jak na klawiszu.

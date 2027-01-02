@@ -174,4 +174,11 @@ func TestViewTurning(t *testing.T) {
 	if e.View().Page != "dwa" {
 		t.Error("zwykła strona nie może się zmieniać")
 	}
+	e.mu.Lock()
+	e.layout.Pages[1].Still, e.page = true, 1
+	e.mu.Unlock()
+	time.Sleep(1500 * time.Millisecond)
+	if e.View().Page != e.layout.Pages[1].ID {
+		t.Error("widok wyłączony ze zmieniania nie może się zmieniać")
+	}
 }

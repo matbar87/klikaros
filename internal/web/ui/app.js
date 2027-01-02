@@ -477,20 +477,23 @@ function drawPanel() {
     h('div.knobs', null, knob(1, true), h('div', null, knob(0), knob(2))));
 }
 
+// Scena, motyw i zmienianie widoków nie należą do otwartej strony, chyba że widoki pokazuje właśnie wygaszacz.
+const aside = () => 'st'.includes(sel.t) || sel.t === 'v' && !(page === SAVER && saverViews());
 const blankPage = () => ({ id: rid(), name: tr('Nowa strona'), keys: Array(allKeys()).fill(null), rounds: [null, null, null], knobs: [null, null, null] });
 function drawSide() {
   const open = s => { sel = s; draw(); openSheet(); };
   return h('section.side', { 'aria-label': tr('Strony i sceny') },
     h('div.pages', null, h('h2', null, tr('Strony')),
-      layout.pages.map((p, i) => h('button.item', { type: 'button', class: p.parent ? 'sub' : '', 'data-drop': 'p' + i, 'aria-pressed': String(i === page && !'st'.includes(sel.t)), onclick: () => { page = i; sel = { t: 'k', i: 0 }; look = null; draw(); } }, p.name)),
-      h('button.item', { type: 'button', 'data-drop': 'p' + SAVER, 'aria-pressed': String(page === SAVER && !'st'.includes(sel.t)), onclick: () => { page = SAVER; sel = { t: 'k', i: 0 }; look = null; draw(); } }, tr('Wygaszacz')),
+      layout.pages.map((p, i) => h('button.item', { type: 'button', class: p.parent ? 'sub' : '', 'data-drop': 'p' + i, 'aria-pressed': String(i === page && !aside()), onclick: () => { page = i; sel = { t: 'k', i: 0 }; look = null; draw(); } }, p.name)),
+      h('button.item', { type: 'button', 'data-drop': 'p' + SAVER, 'aria-pressed': String(page === SAVER && !aside()), onclick: () => { page = SAVER; sel = { t: 'k', i: 0 }; look = null; draw(); } }, tr('Wygaszacz')),
       h('button.add', { type: 'button', onclick: () => { change(() => { layout.pages.push(blankPage()); page = layout.pages.length - 1; sel = { t: 'p' }; }); openSheet(); } }, tr('Dodaj stronę')),
       page !== SAVER && h('button.add', { type: 'button', onclick: () => { addSub(); openSheet(); } }, tr('Dodaj podstronę')),
       h('button.add', { type: 'button', onclick: () => gallery() }, tr('Dodaj gotowe widoki'))),
     h('div.more', null, h('h2', null, tr('Sceny')),
       (layout.scenes || []).map((s, i) => h('button.item', { type: 'button', 'aria-pressed': String(sel.t === 's' && sel.i === i), onclick: () => open({ t: 's', i }) }, s.name)),
       h('button.add', { type: 'button', onclick: () => { change(() => { layout.scenes = layout.scenes || []; layout.scenes.push({ id: rid(), name: tr('Nowa scena'), steps: [] }); sel = { t: 's', i: layout.scenes.length - 1 }; }); openSheet(); } }, tr('Dodaj scenę')),
-      h('h2', null, tr('Wygląd')), h('button.item', { type: 'button', 'aria-pressed': String(sel.t === 't'), onclick: () => open({ t: 't' }) }, tr('Motyw ikon'))));
+      h('h2', null, tr('Wygląd')), h('button.item', { type: 'button', 'aria-pressed': String(sel.t === 't'), onclick: () => open({ t: 't' }) }, tr('Motyw ikon')),
+      layout.pages.some(p => p.view) && h('button.item', { type: 'button', 'aria-pressed': String(sel.t === 'v' && aside()), onclick: () => open({ t: 'v' }) }, tr('Zmienianie widoków'))));
 }
 // Podstrony widoku pod podglądem; na panelu przełącza je duże pokrętło.
 function viewDots(pg) {
@@ -499,6 +502,10 @@ function viewDots(pg) {
   const at = Math.min(viewSub[pg.id] || 0, v.pages - 1);
   return h('div.seg.dots', { role: 'group', 'aria-label': tr('Podstrony widoku') }, Array.from({ length: v.pages }, (_, i) => h('button', { type: 'button', 'aria-pressed': String(i === at), onclick: () => { viewSub[pg.id] = i; draw(); } }, i + 1)));
 }
+function addViews(list) {
+  page = layout.pages.length; sel = { t: 'p' }; look = null; dirty = true;
+  for (const v of list) layout.pages.push({ ...blankPage(), name: v.name.slice(0, 20), view: v.id });
+}
 // Galeria gotowych widoków. Bez pg dodaje strony, a z pg zmienia widok tej strony.
 async function gallery(pg) {
   try { views = await api('GET', 'views'); } catch (x) { return toast(x.message, true); }
@@ -506,7 +513,7 @@ async function gallery(pg) {
   const q = h('input', { type: 'search', placeholder: tr('Szukaj'), 'aria-label': tr('Szukaj'), autocomplete: 'off', enterkeyhint: 'search', oninput: () => fill() }), list = h('div.views'), none = h('p.dim', { role: 'status' });
   const add = h('button.btn.main', { type: 'button', onclick: () => {
     box.close();
-    change(() => { const at = layout.pages.length; for (const v of views.filter(x => picked.has(x.id))) layout.pages.push({ ...blankPage(), name: v.name.slice(0, 20), view: v.id }); page = at; sel = { t: 'p' }; });
+    addViews(views.filter(x => picked.has(x.id))); draw();
   } });
   const count = () => { add.disabled = !picked.size; add.textContent = picked.size ? tr`Dodaj: ${picked.size}` : tr('Wybierz widoki'); };
   const card = v => {
@@ -516,29 +523,48 @@ async function gallery(pg) {
     } }, h('img', { alt: '', loading: 'lazy', src: viewURL(v.id, { size: 84 }) }), h('b', null, v.name), h('small', null, [from[v.id] || modName(v.id), v.pages > 1 && tr`podstrony: ${v.pages}`, !pg && have.has(v.id) && tr('już dodany')].filter(Boolean).join(', ')));
     return b;
   };
+  const own = pg && pg.keys.slice(0, mainKeys()).some(Boolean);
   const fill = () => { const words = plain(q.value).split(/\s+/).filter(Boolean), l = views.filter(v => words.every(w => plain(v.name + ' ' + modName(v.id)).includes(w))); put(list, l.map(card)); none.textContent = l.length ? '' : tr('Nic nie pasuje'); };
   const box = h('dialog.pickbox.gallery', { 'aria-label': tr('Gotowe widoki'), onclose: () => box.remove(), onclick: e => { if (e.target === box) box.close(); } },
     h('div.row.between', null, h('h2', null, tr('Gotowe widoki')), h('button.btn.small', { type: 'button', onclick: () => box.close() }, tr('Zamknij'))),
-    views.length > 8 && q, none, list, !pg && h('div.foot', null, add));
+    own && h('p.hint', null, tr('Klawisze, które masz na tej stronie, zostaną na widoku.')), views.length > 8 && q, none, list, !pg && h('div.foot', null, add));
   count(); fill(); document.body.append(box); box.showModal();
 }
-// Zmienianie widoków co jakiś czas; to samo na stronie z widokiem i w wygaszaczu.
-function turning() {
-  const p = cfg.panel, save = savePanel;
-  return [field(tr('Następny widok po'), select([[10, tr('10 sekundach')], [20, tr('20 sekundach')], [30, tr('30 sekundach')], [60, tr('minucie')], [120, tr('2 minutach')], [300, tr('5 minutach')], [-1, tr('nie zmieniaj')]], p.viewSec || 20, v => save({ viewSec: +v }))),
-    field(tr('Po dotknięciu panelu poczekaj'), select([[15, tr('15 sekund')], [30, tr('30 sekund')], [60, tr('minutę')], [180, tr('3 minuty')], [600, tr('10 minut')]], p.viewWait || 60, v => save({ viewWait: +v })), tr('Dopóki ktoś używa panelu, widok się nie zmienia. Pomijane są widoki, na których nic się nie dzieje, np. gdy nic nie gra.'))];
+// Zmienianie widoków co jakiś czas: jedno miejsce dla wygaszacza i zwykłych stron. Wszystko działa od razu, bez „Zapisz na panelu”.
+const turnsOn = () => layout.pages.filter(p => p.view && !p.still), saverViews = () => cfg.panel.saverViews && turnsOn().length > 0;
+const EVERY = [[10, tr('10 sekundach')], [20, tr('20 sekundach')], [30, tr('30 sekundach')], [60, tr('minucie')], [120, tr('2 minutach')], [300, tr('5 minutach')], [-1, tr('nie zmieniaj')]];
+function viewsForm() {
+  const p = cfg.panel, save = async v => { await savePanel(v); draw(); }, list = layout.pages.filter(x => x.view);
+  const check = (on, text, f) => h('label.check', null, h('input', { type: 'checkbox', checked: on, onchange: e => f(e.target.checked) }), text);
+  return [h('h2', null, tr('Zmienianie widoków')), list.length ? h('p.hint', null, tr('Widoki mogą pokazywać się na zmianę. Te ustawienia działają od razu.')) : h('p.hint', null, tr('Nie masz jeszcze żadnego widoku.')),
+    !list.length && h('button.btn.small', { type: 'button', onclick: () => gallery() }, tr('Dodaj gotowe widoki')),
+    list.length > 0 && [h('fieldset', null, h('legend', null, tr('Kiedy')), check(!!p.saverViews, tr('W wygaszaczu'), v => save({ saverViews: v })), check(!!p.viewAuto, tr('Na stronach, gdy otwarty jest widok'), v => save({ viewAuto: v }))),
+      h('fieldset', null, h('legend', null, tr('Które')), list.map(x => check(!x.still, x.name, on => still(x, !on)))),
+      (p.saverViews || p.viewAuto) && [field(tr('Następny widok po'), select(EVERY, p.viewSec || 20, v => save({ viewSec: +v }))),
+        field(tr('Po dotknięciu panelu poczekaj'), select([[15, tr('15 sekund')], [30, tr('30 sekund')], [60, tr('minutę')], [180, tr('3 minuty')], [600, tr('10 minut')]], p.viewWait || 60, v => save({ viewWait: +v })), tr('Dopóki ktoś używa panelu, widok się nie zmienia. Pomijane są widoki, na których nic się nie dzieje, np. gdy nic nie gra.'))]]];
 }
+// Zapisuje od razu tylko to, czy widok bierze udział w zmienianiu; inne niezapisane zmiany układu czekają dalej.
+async function still(pg, off) {
+  const set = p => { if (off) p.still = true; else delete p.still; }, now = clone(cfg.layout), same = now.pages.find(p => p.id === pg.id && p.view);
+  try { if (same) { set(same); cfg.layout = (await api('PUT', 'layout', now)).layout; } } catch (x) { toast(x.message, true); return draw(); }
+  if (!layout.pages.includes(pg)) pg = layout.pages.find(p => p.id === pg.id) || pg;
+  set(pg); draw();
+}
+const turnText = () => { const p = cfg.panel, at = [p.saverViews && tr('w wygaszaczu'), p.viewAuto && tr('na stronach')].filter(Boolean); return !at.length || p.viewSec < 0 ? tr('Widoki same się nie zmieniają.') : tr`Widoki zmieniają się po ${(EVERY.find(x => x[0] === (p.viewSec || 20)) || [0, p.viewSec + ' s'])[1]}, ${at.join(tr(' i '))}.`; };
+const openTurns = () => { sel = { t: 'v' }; draw(); openSheet(); };
+// Wygaszacz z widokami zamiast klawiszy ma na podglądzie to, co będzie pokazywał.
+const saverCards = () => h('div.views.turns', null, turnsOn().map(x => { const v = views.find(y => y.id === x.view); return h('button.view', { type: 'button', onclick: () => { page = layout.pages.indexOf(x); sel = { t: 'p' }; look = null; draw(); } }, h('img', { alt: '', src: viewURL(x.view, { size: 84 }) }), h('b', null, x.name), v && v.idle && h('small', null, tr('teraz pomijany'))); }));
 function drawStage() {
   const pg = pageAt(page);
   return h('section.stage', { 'aria-label': tr('Podgląd panelu') },
     h('div.row.between', null, h('h1', null, page === SAVER ? tr('Wygaszacz ekranu') : tr('Strona ') + pageName(pg)), page === SAVER ? act(tr('Pokaż na panelu'), 'small', () => api('POST', 'do', { entity: 'core:panel', do: 'saver' }), { disabled: dirty, title: dirty ? tr('Najpierw zapisz zmiany') : undefined }) : h('div.row', null,
       h('button.btn.small', { type: 'button', onclick: () => { sel = { t: 'p' }; draw(); openSheet(); } }, pg.view ? tr('Ustawienia widoku') : tr('Nazwa i kolejność')),
       act(tr('Pokaż na panelu'), 'small', () => api('POST', 'do', { entity: 'core:page.' + pg.id, do: 'open' }), { disabled: dirty, title: dirty ? tr('Najpierw zapisz zmiany') : undefined }))),
-    lockBand(), h('div.scroll', null, drawPanel()), viewDots(pg),
+    lockBand(), page === SAVER && saverViews() ? saverCards() : h('div.scroll', null, drawPanel()), viewDots(pg),
     page === SAVER && saverSettings(),
     page !== SAVER && stuck() && h('div.locked', null, h('span', null, tr('Ten panel nie ma przycisków ani pokręteł, a stąd nie ma jak przejść na inną stronę.')), h('button.btn.small', { type: 'button', onclick: addTurners }, tr('Dodaj klawisze stron'))),
     page !== SAVER && cfg.shape.touch && h('p.dim', { style: 'text-align:center' }, tr('Przesunięcie palcem w lewo lub w prawo zmienia stronę, a w górę lub w dół podstronę.')),
-    page !== SAVER && h('p.dim', { style: 'text-align:center' }, touchy.matches ? tr('Dotknij elementu panelu, aby go ustawić. Przytrzymaj klawisz, żeby przeciągnąć go w inne miejsce lub na inną stronę.')
+    page !== SAVER && h('p.dim', { style: 'text-align:center' }, pg.view && !pg.keys.some(Boolean) ? touchy.matches ? tr('Dotknij klawisza, aby położyć na widoku coś własnego.') : tr('Kliknij klawisz, aby położyć na widoku coś własnego.') : touchy.matches ? tr('Dotknij elementu panelu, aby go ustawić. Przytrzymaj klawisz, żeby przeciągnąć go w inne miejsce lub na inną stronę.')
       : tr('Kliknij element panelu, aby go ustawić. Klawisz możesz przeciągnąć w inne miejsce lub na nazwę strony, a z wciśniętym Ctrl skopiować.')));
 }
 // Na panelu z samymi klawiszami strony zmieniają tylko klawisze.
@@ -589,11 +615,12 @@ const percent = (label, id, min = 1) => {
 };
 function saverSettings() {
   const p = cfg.panel, save = savePanel;
-  const some = layout.pages.some(x => x.view && !x.still), pickKind = on => async () => { await save({ saverViews: on }); draw(); };
+  const some = layout.pages.some(x => x.view && !x.still), pickKind = on => async () => { await save({ saverViews: on }); if (sel.t === 'v') sel = { t: 'k', i: 0 }; draw(); };
   return h('div.saver.col', null,
     h('div.f', null, h('span', null, tr('Co pokazuje')), h('div.seg', null, h('button', { type: 'button', 'aria-pressed': String(!p.saverViews), onclick: pickKind(false) }, tr('Klawisze')), h('button', { type: 'button', 'aria-pressed': String(!!p.saverViews), onclick: pickKind(true) }, tr('Gotowe widoki')))),
-    p.saverViews && [some ? h('p.dim', null, tr('Na zmianę: ') + layout.pages.filter(x => x.view && !x.still).map(x => x.name).join(', ') + '. ' + tr('Klawisze powyżej pokazują się tylko wtedy, gdy na żadnym widoku nic się nie dzieje.')) : h('p.hint', null, tr('Nie masz jeszcze żadnego widoku, więc widać klawisze.')), h('button.btn.small', { type: 'button', onclick: () => gallery() }, tr('Dodaj gotowe widoki')), some && turning(),
-      some && h('p.dim', null, tr('Przyciski i pokrętła widoku działają od razu, bez wyłączania wygaszacza. Naciśnięcie czegokolwiek innego wraca do zwykłych stron.'))],
+    p.saverViews && (some ? [h('p.dim', null, turnText() + ' ' + tr('Gdy na żadnym nic się nie dzieje, widać zwykłe klawisze wygaszacza.')), h('button.btn.small.narrow', { type: 'button', onclick: openTurns }, tr('Zmienianie widoków')),
+      h('p.dim', null, tr('Przyciski i pokrętła widoku działają od razu, bez wyłączania wygaszacza. Naciśnięcie czegokolwiek innego wraca do zwykłych stron.'))]
+      : [h('p.hint', null, tr('Nie masz widoków do pokazania, więc widać klawisze.')), h('button.btn.small', { type: 'button', onclick: layout.pages.some(x => x.view) ? openTurns : () => gallery() }, layout.pages.some(x => x.view) ? tr('Zmienianie widoków') : tr('Dodaj gotowe widoki'))]),
     !(p.saverViews && some) && h('p.dim', null, tr('Naciśnięcie czegokolwiek tylko wyłącza wygaszacz i pokazuje ostatnio używaną stronę. Pokrętło działa od razu.')),
     !(p.saverViews && some) && h('p.dim', null, tr('Klawisz z okładką jest wyjątkiem: powiększa ją i pokazuje tytuł. Następne naciśnięcie czegokolwiek wraca do wygaszacza.')),
     h('label.check', null, h('input', { type: 'checkbox', checked: !!p.saverCover, onchange: e => save({ saverCover: e.target.checked }) }), tr('Pokazuj dużą okładkę sam, gdy gra muzyka')),
@@ -615,7 +642,8 @@ function nightCards() {
 function drawLayout() {
   page = Math.min(page, layout.pages.length - 1);
   if (page === SAVER && 'rnp'.includes(sel.t)) sel = { t: 'k', i: 0 };
-  const insp = { k: keyForm, r: roundForm, n: knobForm, p: pageForm, s: sceneForm, t: themeForm }[sel.t]();
+  if (page === SAVER && sel.t === 'k' && saverViews()) sel = { t: 'v' };
+  const insp = { v: viewsForm, k: keyForm, r: roundForm, n: knobForm, p: pageForm, s: sceneForm, t: themeForm }[sel.t]();
   const save = act(tr('Zapisz na panelu'), 'main', saveLayout), undo = h('button.btn', { type: 'button', onclick: () => { if (confirm(tr('Cofnąć wszystkie niezapisane zmiany?'))) { layout = clone(cfg.layout); dirty = false; draw(); } } }, tr('Cofnij zmiany'));
   const foot = h('div.save', null, undo, save);
   live.push(() => { foot.classList.toggle('dirty', dirty); undo.hidden = !dirty; save.disabled = !dirty; save.textContent = dirty ? tr('Zapisz na panelu') : tr('Zapisano'); });
@@ -919,7 +947,7 @@ async function removeIcon(n) {
 // Motyw działa od razu na wszystkich klawiszach.
 function themeForm() {
   const show = [{ state: 'on', icon: 'lamp', label: tr('Lampa') }, { state: 'off', icon: 'plug', label: tr('Biurko') }, { state: 'info', icon: 'rain', label: tr('Jutro') }, { state: 'nav', icon: 'home', label: tr('Dom') }];
-  return [h('h2', null, tr('Motyw ikon')), h('p.hint', null, tr('Zmienia się od razu na wszystkich klawiszach. Kolory i ikony ustawione na pojedynczych klawiszach zostają.')),
+  return [h('h2', null, tr('Motyw ikon')), h('p.hint', null, tr('Zmienia się od razu na wszystkich klawiszach. Kolory i ikony ustawione na pojedynczych klawiszach zostają.') + (layout.pages.some(p => p.view) ? ' ' + tr('Gotowe widoki mają własny wygląd.') : '')),
     cfg.themes.map(t => h('button.theme', { type: 'button', 'aria-pressed': String((cfg.panel.theme || '') === t.id), onclick: async () => {
       const old = cfg.panel.theme;
       try { cfg.panel.theme = t.id || undefined; await api('PUT', 'panel', { theme: t.id || '' }); } catch (e) { cfg.panel.theme = old; toast(e.message, true); }
@@ -1030,10 +1058,8 @@ function pageForm() {
     pg.view ? h('div.step', null, h('b', null, tr('Gotowy widok: ') + viewName(pg.view)),
       cfg.shape.knobs > 0 && h('p.hint', null, tr('Duże pokrętło przechodzi po widokach i ich podstronach. Lewe i prawe sterują tym, co widać.')),
       h('div.row', null, h('button.btn.small', { type: 'button', onclick: () => gallery(pg) }, tr('Zmień widok')), h('button.btn.small', { type: 'button', onclick: () => change(() => { delete pg.view; delete pg.still; }) }, tr('Zrób zwykłą stronę'))),
-      h('label.check', null, h('input', { type: 'checkbox', checked: !pg.still, onchange: e => change(() => { if (e.target.checked) delete pg.still; else pg.still = true; }) }), tr('Pokazuj na zmianę z innymi')),
-      h('label.check', null, h('input', { type: 'checkbox', checked: !!cfg.panel.viewAuto, onchange: async e => { await savePanel({ viewAuto: e.target.checked }); draw(); } }), tr('Zmieniaj widoki same także bez wygaszacza')),
-      cfg.panel.viewAuto && turning(), h('a', { href: '#uklad', onclick: e => { e.preventDefault(); page = SAVER; sel = { t: 'k', i: 0 }; look = null; if (sheet) history.back(); draw(); } }, tr('Widoki w wygaszaczu')))
-      : h('button.btn.small', { type: 'button', onclick: () => gallery(pg) }, tr('Pokaż tu gotowy widok')),
+      h('p.dim', null, turnText()), h('button.btn.small', { type: 'button', onclick: openTurns }, tr('Zmienianie widoków')))
+      : room(pg) > 0 && h('button.btn.small', { type: 'button', onclick: () => gallery(pg) }, tr('Pokaż tu gotowy widok')),
     !subs.length && (up || tops.length > 1) && field(tr('Miejsce'), select([['', tr('Osobna strona')]].concat(tops.filter(p => p !== pg).map(p => [p.id, tr('Podstrona strony ') + p.name])), pg.parent || '', nest)),
     cfg.shape.rounds > 0 && (up || subs.length > 0) && field(tr('Lewy i prawy przycisk pod klawiszami'), select([['sub', tr('Przełączają podstrony')], ['page', tr('Działają jak na innych stronach')]].concat(mode === 'own' ? [['own', tr('Własne ustawienie')]] : []), mode, v => v !== 'own' && change(() => subRounds(top, v === 'sub'))),
       tr`Dotyczy strony ${top.name} i jej podstron. Podstrony przełączysz też klawiszem, pokrętłem albo innym przyciskiem: wybierz „Zmiana strony”.`),
@@ -1164,7 +1190,8 @@ async function rename(e) {
 }
 const room = x => x.keys.slice(0, mainKeys()).filter(k => !k).length;
 // Pyta, na której stronie położyć urządzenie.
-function pickPage(e) {
+async function pickPage(e) {
+  try { views = await api('GET', 'views'); } catch (x) { /* wystarczy to, co już wiadomo */ }
   const on = (cfg.screens || []).length > 1 && cfg.screens.find(x => x.id === screen);
   const go = id => { // układ mógł się tymczasem zmienić na panelu
     const p = layout.pages.findIndex(x => x.id === id);
@@ -1173,8 +1200,10 @@ function pickPage(e) {
     place(e, p);
   };
   const line = (name, small, f, sub) => h('button.btn', { type: 'button', class: sub ? 'sub' : '', disabled: !f, onclick: f }, name, h('small', null, small));
+  const whole = views.find(v => v.id === e.id && !layout.pages.some(p => p.view === v.id));
   const free = n => n ? tr`wolne klawisze: ${n}` : tr('brak wolnych klawiszy');
   const box = h('dialog.qr.topage', { 'aria-label': tr('Wybierz stronę'), onclose: () => box.remove() }, h('h2', null, tr('Wybierz stronę')), h('p.hint', null, e.name + (on ? tr`, ekran: ${on.name}` : '')),
+    whole && line(tr('Cały widok'), tr('osobna strona na cały panel'), () => { box.close(); addViews([whole]); wantSheet = true; location.hash = '#uklad'; }),
     layout.pages.map(x => line(x.name, free(room(x)), room(x) ? () => go(x.id) : null, !!x.parent)),
     line(tr('Nowa strona'), free(mainKeys()), () => go('')),
     h('button.btn.main', { type: 'button', onclick: () => box.close() }, tr('Anuluj')));

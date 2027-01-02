@@ -85,3 +85,35 @@ func TestScenePreview(t *testing.T) {
 	}
 	save(t, to, out)
 }
+
+// BenchmarkSheet rysuje od nowa sześć klawiszy widoku; tło jest za każdym razem inne.
+func BenchmarkSheet(b *testing.B) {
+	for _, v := range samples() {
+		b.Run(v.b.Kind, func(b *testing.B) {
+			for n := range b.N {
+				v.b.X += float64(n+1) / 1e9
+				sheet(v.b, v.i, 76)
+			}
+		})
+	}
+}
+
+// Długa nazwa pod ikoną ma zmieścić się cała, w dwóch wierszach.
+func TestLongLow(t *testing.T) {
+	b := Back{Kind: "tint", Color: "#1683C4", Cols: 3, Rows: 2}
+	ink := func(low string) (rows int) {
+		im := Key(Look{View: &Spot{b, 0, Item{Icon: "ac", Low: low}}}, 76)
+		for y := 40; y < 76; y++ {
+			for x := range 76 {
+				if c := im.RGBAAt(x, y); c.R > 200 && c.G > 200 {
+					rows++
+					break
+				}
+			}
+		}
+		return
+	}
+	if one, two := ink("Klima"), ink("Klimatyzator w sypialni"); two < one+6 {
+		t.Errorf("wiersze z pismem: krótka nazwa %d, długa %d", one, two)
+	}
+}

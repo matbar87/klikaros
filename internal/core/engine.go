@@ -116,6 +116,7 @@ type Engine struct {
 	rules   []*rule              // tylko w głównym ekranie
 	blinks  map[string]bool      // urządzenia, których klawisz miga
 	ringing bool                 // sygnał się powtarza, aż ktoś zareaguje
+	ringMu  sync.Mutex           // zmiana ringing na wszystkich ekranach naraz; zakładany zawsze przed mu
 	rings   []*ring              // tylko w głównym ekranie
 	born    map[string]time.Time // kiedy moduł zaczął pracę
 }
@@ -736,6 +737,7 @@ type Alert struct {
 	Again int    `json:"again,omitempty"` // powtarzaj go co tyle minut, aż ktoś zareaguje
 	Night bool   `json:"night,omitempty"` // sygnał także w nocy
 	Stop  bool   `json:"stop,omitempty"`  // nie pokazuj nic, tylko przestań powtarzać sygnał komunikatu o tej treści
+	Key   string `json:"key,omitempty"`   // rozróżnia komunikaty modułu, które mogą mieć tę samą treść
 	From  string `json:"-"`               // moduł, od którego przyszedł
 	Ring  bool   `json:"ring,omitempty"`  // dla pozostałych paneli: pierwsze naciśnięcie czegokolwiek ma uciszyć sygnał
 	Blink string `json:"blink,omitempty"` // klawisz tego urządzenia ma potem migać, aż ktoś go naciśnie
@@ -753,7 +755,7 @@ func (e *Engine) Alert(a Alert) {
 		return
 	}
 	e.mu.Lock()
-	e.rings = slices.DeleteFunc(e.rings, func(r *ring) bool { return r.rule == "" && r.From == a.From && r.Text == a.Text })
+	e.rings = slices.DeleteFunc(e.rings, func(r *ring) bool { return r.rule == "" && r.From == a.From && r.Key == a.Key && r.Text == a.Text })
 	e.startRing(a, "", time.Now())
 	e.mu.Unlock()
 	e.announce(a)
@@ -768,6 +770,10 @@ func (e *Engine) Alert(a Alert) {
 func (e *Engine) announce(a Alert) {
 	a.Ring = a.Ring || a.Sound != "" && a.Again > 0
 	a.Sound = "" // gra tylko panel główny
+	if a.Ring {
+		e.ringMu.Lock() // rung nie może zgasić sygnału, który właśnie się zaczyna
+		defer e.ringMu.Unlock()
+	}
 	if e.Relay != nil {
 		e.Relay(&a)
 	}

@@ -27,8 +27,8 @@ for (const [name, zone] of lines(settings.zones)) { try { time.parts(0, zone); z
 const MONTHS = [tr('stycznia'), tr('lutego'), tr('marca'), tr('kwietnia'), tr('maja'), tr('czerwca'), tr('lipca'), tr('sierpnia'), tr('września'), tr('paźdz.'), tr('listopada'), tr('grudnia')];
 const DAYS = [tr('Niedziela'), tr('Poniedziałek'), tr('Wtorek'), tr('Środa'), tr('Czwartek'), tr('Piątek'), tr('Sobota')];
 
-const over = text => alert({ icon: 'timer', big: tr('Koniec'), text, full: true, sound: settings.sound || '', again: +settings.again || 0, night: !!settings.night });
-const hush = (t, text) => { if (t.rang) alert({ stop: true, text }); t.rang = false; }; // kto rusza minutnik w telefonie, ten już wie
+const over = (t, text) => alert({ key: t.id, icon: 'timer', big: tr('Koniec'), text, full: true, sound: settings.sound || '', again: +settings.again || 0, night: !!settings.night });
+const hush = (t, text) => { if (t.rang) alert({ stop: true, key: t.id, text }); t.rang = false; }; // kto rusza minutnik w telefonie, ten już wie
 const ended = t => [{ id: 'end', label: tr('Skończy odliczać'), on: !!t.rang && !t.end }]; // trwa do następnego uruchomienia
 // Widok na cały panel: odliczanie, które skończy się najwcześniej, a dalej wszystkie minutniki do uruchomienia.
 function view(now, w) {
@@ -50,13 +50,13 @@ function tick() {
     status: watch.run ? tr('Mierzy ') + span(Math.floor(w / 1000)) : w ? tr('Zatrzymany, ') + span(Math.floor(w / 1000)) : tr('Gotowy'),
     actions: [{ id: 'cycle', label: tr('Start, stop, wyzeruj') }, { id: 'toggle', label: tr('Start lub stop') }, { id: 'reset', label: tr('Wyzeruj') }] });
   for (const t of timers) {
-    if (t.end && t.end <= now) { t.end = 0; t.rang = true; save(); over(t.name); }
+    if (t.end && t.end <= now) { t.end = 0; t.rang = true; save(); over(t, t.name); }
     const ms = t.end ? t.end - now : t.left, s = Math.ceil(ms / 1000);
     out.push({ id: t.id, name: t.name, kind: 'timer', icon: 'timer', state: t.end ? 'on' : t.left ? 'info' : 'off', big: ms ? span(s) : '', dial: Math.ceil((t.left || t.len) / 1000), detail: tr('minutnik ') + span(t.len / 1000),
       when: ended(t), status: t.end ? tr('Zostało ') + span(s) : t.left ? tr('Wstrzymany, ') + span(s) : tr('Gotowy'),
       actions: [{ id: 'toggle', label: tr('Start lub wyzeruj') }, { id: 'pause', label: tr('Start lub pauza') }, { id: 'step', label: tr('Ustaw inny czas') }, { id: 'plus', label: tr('Dodaj minutę') }, { id: 'reset', label: tr('Wyzeruj') }] });
   }
-  if (own.end && own.end <= now) { own.end = 0; own.rang = true; save(); over(tr('Minutnik')); }
+  if (own.end && own.end <= now) { own.end = 0; own.rang = true; save(); over(own, tr('Minutnik')); }
   const o = own.end ? Math.ceil((own.end - now) / 1000) : own.min * 60 + own.sec;
   out.push({ id: own.id, name: own.name, kind: 'timer', icon: 'timer', state: own.end ? 'on' : 'info', big: span(o), label: tr('Minutnik'), dial: own.min * 60 + own.sec || 60, detail: tr('minutnik ustawiany na panelu'),
     when: ended(own), status: own.end ? tr('Zostało ') + span(o) : tr`Ustawione ${span(o)}`,

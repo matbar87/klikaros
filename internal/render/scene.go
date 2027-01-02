@@ -9,6 +9,8 @@ import (
 	"strings"
 
 	xdraw "golang.org/x/image/draw"
+	"golang.org/x/image/font"
+	"golang.org/x/image/math/fixed"
 	"golang.org/x/image/vector"
 )
 
@@ -605,12 +607,17 @@ func drawItem(im *image.RGBA, x Item, n int) {
 	if x.Top != "" {
 		parts = append(parts, small(x.Top))
 	}
+	// Długa nazwa pod samą ikoną zajmuje dwa wiersze, zamiast się ucinać.
+	tall := x.Icon != "" && x.Big+x.Text+x.Top == "" && strings.Contains(x.Low, " ") && font.MeasureString(face(false, s*0.155), x.Low) > fixed.Int26_6(s*wide*64)
 	if x.Icon != "" {
 		h := 0.62
 		if x.Big != "" || x.Text != "" {
 			h = 0.34
 		} else if others > 0 {
 			h = 0.50 - 0.04*float64(others)
+		}
+		if tall {
+			h = 0.40
 		}
 		parts = append(parts, part{h, func(y, h float64) {
 			r := h / 2 * 0.98
@@ -654,7 +661,13 @@ func drawItem(im *image.RGBA, x Item, n int) {
 			})
 		}})
 	}
-	if x.Low != "" {
+	if tall {
+		parts = append(parts, part{0.42, func(y, h float64) {
+			shade(im, ink, func(im *image.RGBA, c color.Color) {
+				paragraph(im, x.Low, false, s*0.19, s*0.155, s/2, y, y+h, s*wide, c)
+			})
+		}})
+	} else if x.Low != "" {
 		parts = append(parts, small(x.Low))
 	}
 	sum := 0.0

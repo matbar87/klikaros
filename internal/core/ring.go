@@ -44,6 +44,8 @@ func (e *Engine) dropRings(f func(*ring) bool) {
 
 // rung mówi wszystkim ekranom i panelom, że sygnał się już nie powtarza. Komunikat na ekranie zostaje.
 func (e *Engine) rung() {
+	e.ringMu.Lock()
+	defer e.ringMu.Unlock()
 	e.mu.Lock()
 	again := len(e.rings) > 0 // w międzyczasie zaczął się następny
 	e.mu.Unlock()
@@ -71,7 +73,9 @@ func (e *Engine) unring(a Alert) {
 	}
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	e.dropRings(func(r *ring) bool { return r.From == a.From && (a.Text == "" || r.Text == a.Text) })
+	e.dropRings(func(r *ring) bool {
+		return r.From == a.From && r.rule == "" && (a.Key == "" && a.Text == "" || r.Key == a.Key && r.Text == a.Text)
+	})
 }
 
 // ringDue gra sygnały, na które nikt nie zareagował; wymaga trzymania mu.
