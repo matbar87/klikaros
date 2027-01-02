@@ -274,7 +274,8 @@ def pi3plus(): """To samo z opisem sprzętu Raspberry Pi 3B+ i 3A+."""; podstawy
 
 def bezsieci():
     """Płytka bez Wi-Fi i bez kabla: panel prosi o kabel."""
-    p = Pi("bezsieci", board="pi1", eth=None); p.boot(); p.wait("brak karty Wi-Fi", lambda: "No Wi-Fi adapter" in p.log, 90); p.wait("prośba o kabel", lambda: "Connect a network cable" in p.serial("cat /dev/vcs1"), 20); p.off()
+    p = Pi("bezsieci", board="pi1", eth=None); p.boot(); p.wait("brak karty Wi-Fi", lambda: "No Wi-Fi adapter" in p.log, 90); p.wait("prośba o kabel", lambda: "Connect a network cable" in p.serial("cat /dev/vcs1"), 20)
+    p.wait("plik z hasłem mówi o kablu", lambda: "This board has no Wi-Fi" in p.serial("cat /boot/PASSWORD.txt"), 60); p.off()
 
 
 def state(p): return p.api("GET", "/api/system")["update"]

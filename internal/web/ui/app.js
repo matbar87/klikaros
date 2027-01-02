@@ -1605,7 +1605,7 @@ function drawSystem() {
     kids.push(h('details', null, h('summary', null, tr('Zmień hasło')), h('div.col', null, field(tr('Obecne hasło'), old), field(tr('Nowe hasło'), next, tr('Co najmniej 8 znaków. Zmiana wyloguje wszystkie urządzenia.')),
       act(tr('Zmień hasło'), 'main', async () => { await api('POST', 'newpassword', { old: old.value, new: next.value }); boot(); }))),
       act(tr('Wyloguj'), 'small', async () => { await api('POST', 'logout', {}); boot(); }));
-    kids.splice(1, 0, sys.setupPass && h('p.dim', null, tr`Gdy panel straci domowe Wi‑Fi, otworzy własną sieć ${sys.setupNet} z hasłem ${sys.setupPass}. Zapisz je, bo na ekranie może go nie być widać. Jest też w pliku HASLO.txt na karcie.`));
+    kids.splice(1, 0, sys.setupPass && sys.net && sys.net.wireless && h('p.dim', null, tr`Gdy panel straci domowe Wi‑Fi, otworzy własną sieć ${sys.setupNet} z hasłem ${sys.setupPass}. Zapisz je, bo na ekranie może go nie być widać. Jest też w pliku HASLO.txt na karcie.`));
     if (!netBox.contains(document.activeElement)) put(netBox, ...kids.filter(Boolean));
   };
   const me = usb(), ajazz = me.kind === 'akp03', p = cfg.panel, savePanel = async v => { await api('PUT', 'panel', v); Object.assign(p, v); }; // ta wersja zgłasza błąd dalej

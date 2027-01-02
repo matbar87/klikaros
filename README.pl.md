@@ -111,7 +111,7 @@ Panele zaktualizowane ze starszej wersji zostają przy polskim, a adres `http://
 
 Gdy masz tylko ekran na GPIO, kodu i hasła nie ma gdzie pokazać, ale wszystko zrobisz telefonem:
 
-1. Połącz telefon z siecią `KlikarOS-Setup` hasłem `12345678` i podaj swoje Wi-Fi. Zamiast tego możesz użyć pliku `wifi.txt`.
+1. Połącz telefon z siecią `KlikarOS-Setup` hasłem `12345678` i podaj swoje Wi-Fi. Zamiast tego możesz użyć pliku `wifi.txt` albo kabla sieciowego.
 2. Otwórz `http://klikaros.local`, zamiast kodu wpisz `12345678` i ustaw własne hasło.
 3. W zakładce *System* naciśnij *Dodaj ekran na GPIO* i wybierz model. Jego nazwa jest na płytce z tyłu ekranu.
    Jeśli nic nie widać, wybierz inny model. Jeśli obraz jest bokiem, zmień obrót.
@@ -120,7 +120,7 @@ Gdy masz tylko ekran na GPIO, kodu i hasła nie ma gdzie pokazać, ale wszystko 
 Hasło `12345678` przestaje działać, gdy ustawisz własne. Hasło do sieci awaryjnej pokazuje odtąd zakładka *System* i plik `HASLO.txt` na karcie.
 
 **Panel pokazuje tylko logo?** W Zero najczęściej kable są zamienione: panel ma być w porcie `USB`, a zasilacz w `PWR`. Jeśli są
-dobrze, połącz telefon z siecią `KlikarOS-Setup` hasłem `12345678` i otwórz `http://192.168.4.1`. Strona napisze, co system widzi na
+dobrze, połącz telefon z siecią `KlikarOS-Setup` hasłem `12345678` i otwórz `http://192.168.4.1`, a przy kablu sieciowym `http://klikaros.local`. Strona napisze, co system widzi na
 USB. Zamiast kodu z klawiszy też wpisz `12345678`. To hasło działa tylko bez panelu i do czasu ustawienia własnego. Później
 hasło awaryjne jest w pliku `HASLO.txt` na karcie (po angielsku `PASSWORD.txt`).
 

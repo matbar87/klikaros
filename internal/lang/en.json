@@ -482,6 +482,7 @@
  "Wyłączony": "Off",
  "Brak sieci": "Offline",
  "Podłącz kabel sieciowy": "Connect a network cable",
+ "Ta płytka nie ma Wi-Fi. Podłącz kabel sieciowy, otwórz http://klikaros.local i wpisz to hasło zamiast kodu z klawiszy.\n": "This board has no Wi-Fi. Connect a network cable, open http://klikaros.local and enter this password instead of the code from the keys.\n",
  "1. Panel musi być w dużym gnieździe USB. Spróbuj też innego.\n": "1. The panel must be in one of the large USB ports. Try another one too.\n",
  "2. Kabel panelu musi przesyłać dane. Kable do ładowania często tego nie robią.": "2. The panel's cable must carry data. Charging cables often don't.",
  "Funkcje": "Functions",

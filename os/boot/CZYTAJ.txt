@@ -6,11 +6,14 @@ Utwórz obok plik wifi.txt z dwiema liniami:
 siec=NazwaTwojejSieci
 haslo=HasloDoWifi
 
+Raspberry Pi 1 i 2 nie mają Wi-Fi. Podłącz do nich kabel sieciowy i pomiń ten plik.
+
 Po pierwszym uruchomieniu plik zniknie z karty.
 Bez niego panel sam utworzy sieć KlikarOS-Setup, a hasło do niej pokaże na klawiszach.
 
 Panel pokazuje tylko logo albo nic?
 Połącz telefon z siecią KlikarOS-Setup hasłem 12345678 i otwórz http://192.168.4.1
+Gdy Raspberry Pi jest połączone kablem sieciowym, otwórz http://klikaros.local
 Strona napisze, co sprawdzić. To samo zapisze się na tej karcie w pliku HASLO.txt albo PASSWORD.txt.
 
 Autor: Mateusz Barniak, mateusz@barniak.net, https://barniak.net/

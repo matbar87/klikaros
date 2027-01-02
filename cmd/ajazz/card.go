@@ -134,10 +134,13 @@ func (c *card) shown() string {
 
 func (c *card) text(devs []string, attached string) string {
 	pass := c.shown()
+	use := lang.T("Tym hasłem połączysz się z siecią ") + netcfg.APName + lang.T(", a gdy panel nie działa, wpiszesz je też zamiast kodu z klawiszy.\n")
+	if !c.net.Status().Wireless {
+		use = lang.T("Ta płytka nie ma Wi-Fi. Podłącz kabel sieciowy, otwórz http://klikaros.local i wpisz to hasło zamiast kodu z klawiszy.\n")
+	}
 	return "KlikarOS " + version + "\n\n" +
 		lang.T("Hasło: ") + pass + "\n\n" +
-		lang.T("Tym hasłem połączysz się z siecią ") + netcfg.APName + lang.T(", a gdy panel nie działa, wpiszesz je też zamiast kodu z klawiszy.\n") +
-		lang.T("Plik zniknie sam, gdy panel USB będzie działał i ustawisz hasło do konfiguratora.\n\n") + c.report(devs, attached)
+		use + lang.T("Plik zniknie sam, gdy panel USB będzie działał i ustawisz hasło do konfiguratora.\n\n") + c.report(devs, attached)
 }
 
 // diagnosis podaje to samo na stronie konfiguratora: krótko i w całości.

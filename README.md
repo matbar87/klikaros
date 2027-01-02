@@ -110,7 +110,7 @@ You can change the language later in the *System* tab.
 
 If you only have a GPIO screen, there is nowhere to show the code and password, but you can do everything with a phone:
 
-1. Connect the phone to the `KlikarOS-Setup` network with the password `12345678` and enter your Wi-Fi details. You can use the `wifi.txt` file instead.
+1. Connect the phone to the `KlikarOS-Setup` network with the password `12345678` and enter your Wi-Fi details. You can use the `wifi.txt` file or a network cable instead.
 2. Open `http://klikaros.local`, enter `12345678` instead of the code and set your own password.
 3. In the *System* tab press *Add a GPIO screen* and choose the model. Its name is printed on the board at the back of the screen.
    If you see nothing, choose another model. If the picture is sideways, change the rotation.
@@ -119,7 +119,7 @@ If you only have a GPIO screen, there is nowhere to show the code and password, 
 The password `12345678` stops working once you set your own. From then on the password of the emergency network is shown in the *System* tab and in the file `PASSWORD.txt` on the card.
 
 **The panel shows only a logo?** On a Zero the cables are most often swapped: the panel belongs in the `USB` port and the power supply in `PWR`.
-If they are right, connect your phone to the `KlikarOS-Setup` network with the password `12345678` and open `http://192.168.4.1`.
+If they are right, connect your phone to the `KlikarOS-Setup` network with the password `12345678` and open `http://192.168.4.1`, or with a network cable `http://klikaros.local`.
 The page tells you what the system sees on USB. Enter `12345678` instead of the code from the keys as well. This password works only without
 a panel and until you set your own. After that the emergency password is in the file `PASSWORD.txt` on the card.
 
