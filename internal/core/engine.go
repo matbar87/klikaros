@@ -16,6 +16,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 
 	"github.com/matbar87/klikaros/internal/config"
 	"github.com/matbar87/klikaros/internal/lang"
@@ -807,51 +808,53 @@ func (e *Engine) announce(a Alert) {
 	}
 }
 
-// looks rozkłada komunikat na sześć klawiszy.
+// looks rozkłada komunikat na sześć klawiszy: obok ikony stoi nazwa, a pod nimi największa treść, np. „Koniec” przez cały rząd.
+// Długi tekst zamienia się z nią miejscem.
 func (a Alert) looks() Looks {
-	l := Looks{{Icon: a.Icon}, {Big: a.Big}}
-	words := func(s string, row int) {
-		for last, list := row+2, strings.Fields(s); len(list) > 0; list = list[1:] {
-			w := list[0]
-			switch {
-			case l[row].Big == "":
-				l[row].Big = w
-			case len([]rune(l[row].Big+w)) < 9 || row == last:
-				l[row].Big += " " + w
-			default:
-				row++
-				l[row].Big = w
-			}
+	l := Looks{{Icon: cmp.Or(a.Icon, "bell")}}
+	top, low := a.Text, a.Big
+	if !a.Full && len([]rune(a.Text)) > 20 {
+		top, low = a.Big, a.Text
+	}
+	letters := func(s string) bool {
+		return !strings.ContainsFunc(s, func(r rune) bool { return !unicode.IsLetter(r) })
+	}
+	put := func(i int, s string) { // jedno słowo jest wielkie, a dłuższy tekst łamie się na wiersze
+		if l[i] = (render.Look{Text: s}); len([]rune(s)) < 10 && !strings.Contains(s, " ") {
+			l[i] = render.Look{Big: s}
 		}
 	}
-	if a.Full { // u góry ikona i nazwa, pod nimi „Koniec” przez wszystkie klawisze
-		l = Looks{{Icon: cmp.Or(a.Icon, "bell")}}
-		if c := render.Spread(a.Text, 2); c != nil {
-			copy(l[1:], c)
-		} else if w := strings.Fields(a.Text); len(w) < 2 {
-			l[1].Text = a.Text
-		} else { // słowa po równo na dwóch klawiszach
-			n := (len(w) + 1) / 2
-			l[1].Text, l[2].Text = strings.Join(w[:n], " "), strings.Join(w[n:], " ")
+	w := strings.Fields(top)
+	if c := render.Spread(top, 2); c != nil && letters(top) {
+		copy(l[1:], c)
+	} else if len(w) == 1 {
+		put(1, top)
+	} else if len(w) > 1 { // słowa po równo na dwóch klawiszach
+		n := (len(w) + 1) / 2
+		put(1, strings.Join(w[:n], " "))
+		put(2, strings.Join(w[n:], " "))
+	}
+	w = strings.Fields(low)
+	if c := render.Spread(low, 3); c != nil && letters(low) {
+		copy(l[3:], c)
+		return l
+	} else if len(w) == 1 || len(w) == 2 && len([]rune(low)) < 9 { // liczba, godzina albo „5 dni”
+		if put(4, low); len(w) == 2 {
+			l[4] = render.Look{Big: low}
 		}
-		if c := render.Spread(a.Big, 3); c != nil {
-			copy(l[3:], c)
+		return l
+	}
+	rows := make([]string, 0, 3)
+	for _, x := range w {
+		if n := len(rows); n > 0 && (n == 3 || len(w) > 3 && len([]rune(rows[n-1]+x)) < 9) {
+			rows[n-1] += " " + x
 		} else {
-			words(a.Big, 3)
-			for j := 3; j < 6; j++ { // długie słowa dzielą się na wiersze
-				l[j].Text, l[j].Big = l[j].Big, ""
-			}
+			rows = append(rows, x)
 		}
-		return l
 	}
-	if n := len([]rune(a.Text)); n <= 20 { // krótki mieści się obok ikony: „Minutnik”, „Koniec”
-		l[1], l[2] = render.Look{Text: a.Text}, render.Look{Big: a.Big}
-		if n <= 9 {
-			l[1] = render.Look{Big: a.Text}
-		}
-		return l
+	for i, x := range rows {
+		put(3+i, x)
 	}
-	words(a.Text, 3) // dłuższy zajmuje dolne trzy klawisze
 	return l
 }
 

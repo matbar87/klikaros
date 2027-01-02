@@ -109,7 +109,7 @@ func TestSecondScreen(t *testing.T) {
 	}
 	// Przypomnienie jest na obu i znika z obu.
 	e.Alert(Alert{Text: "Minutnik", Big: "Koniec"})
-	on := func(x *Engine) bool { return item(x, 1).Big == "Minutnik" }
+	on := func(x *Engine) bool { return item(x, 1).Cut.Text == "MINU" }
 	until(t, "alarm na obu", func() bool { return on(e) && on(x) })
 	l.ev <- panel.Event{Kind: panel.Swipe, Delta: 1}
 	until(t, "alarm zdjęty", func() bool { return !on(e) && !on(x) })

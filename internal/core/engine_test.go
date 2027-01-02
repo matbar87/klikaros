@@ -243,11 +243,11 @@ func TestSleep(t *testing.T) {
 	// Przypomnienie budzi panel i znika po naciśnięciu, które nic poza tym nie robi.
 	e.sleep()
 	e.Alert(Alert{Icon: "timer", Big: "0:00", Text: "Makaron gotowy"})
-	if v := e.View(); v.Asleep || item(e, 1).Text != "Makaron gotowy" || item(e, 2).Big != "0:00" || !item(e, 0).Badge {
+	if v := e.View(); v.Asleep || item(e, 1).Big != "Makaron" || item(e, 2).Big != "gotowy" || item(e, 4).Big != "0:00" || !item(e, 0).Badge {
 		t.Errorf("przypomnienie: %+v", v)
 	}
 	e.Alert(Alert{Icon: "trash", Big: "Jutro", Text: "Wystaw: Papier i plastik"}) // dłuższy tekst zajmuje dolny rząd
-	if v := e.View(); item(e, 1).Big != "Jutro" || item(e, 3).Big != "Wystaw:" || item(e, 4).Big != "Papier i" {
+	if v := e.View(); item(e, 1).Cut.Text+item(e, 2).Cut.Text != "JUTRO" || item(e, 3).Big != "Wystaw:" || item(e, 4).Text != "Papier i" {
 		t.Errorf("długie przypomnienie: %+v", v)
 	}
 	e.press(panel.Key, 0, 10*time.Millisecond)

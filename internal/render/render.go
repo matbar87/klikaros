@@ -106,7 +106,7 @@ func Spread(word string, n int) []Look {
 	}
 	try(nil, 0, 0)
 	size, from := min(top, wide/most), 0
-	if size < 0.4 {
+	if size < 0.4 && n > 2 || size < 0.34 { // na dwóch klawiszach i tak są to duże litery
 		return nil
 	}
 	for i, to := range best {
