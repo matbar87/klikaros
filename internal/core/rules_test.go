@@ -556,7 +556,7 @@ func TestAlertSound(t *testing.T) {
 	until(t, "cisza", func() bool { return !e.View().Ring })
 	a.Text, a.Sound = "Ciasto w piekarniku", ""
 	e.Alert(a)
-	if item(e, 1).Text != "Ciasto w" || item(e, 2).Text != "piekarniku" || item(e, 3).Cut.Text == "" {
+	if item(e, 1).Text != "Ciasto w" || item(e, 2).Big != "piekarniku" || item(e, 3).Cut.Text == "" {
 		t.Errorf("długa nazwa: %+v %+v", item(e, 1), item(e, 2))
 	}
 }
